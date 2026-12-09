@@ -201,6 +201,7 @@ window.google = { script: { get run() { return (function hacer(ok, mal) {
       <button id="navPublicidadWP">Publicidad WP</button>
       <button id="navCentroControl">Predictivo</button>
       <button id="navPyG">P&amp;G</button>
+      <button id="navActualizaStock">Actualiza stock</button>
     </nav>
     <div class="perfil" id="perfil" style="display:none"><span id="nombrePerfil"></span> · <a href="#" id="salir" style="color:#cfd6e4">Salir</a></div>
   </header>
@@ -270,6 +271,13 @@ window.google = { script: { get run() { return (function hacer(ok, mal) {
       <div class="aviso" id="avisoCreacionGuias">Cargando el informe de creación de guías...</div>
       <div class="contenido" id="contenidoCreacionGuias" style="display:none"></div>
     </section>
+    <section class="vista" id="vistaActualizaStock">
+      <div class="modulos" id="cuentaActualizaStock" style="margin-bottom:6px">
+        <button data-cuenta="sas" class="activo">Mercado Libre SAS</button><button data-cuenta="simple">Mercado Libre Simple</button>
+      </div>
+      <div class="aviso" id="avisoActualizaStock">Cargando el informe de Actualiza stock...</div>
+      <div class="contenido" id="contenidoActualizaStock" style="display:none"></div>
+    </section>
     <section class="vista" id="vistaIngresosEffi">
       <div class="aviso" id="avisoIngresosEffi">Cargando el informe de Ingresos Effi...</div>
       <div class="contenido" id="contenidoIngresosEffi" style="display:none"></div>
@@ -321,7 +329,7 @@ window.google = { script: { get run() { return (function hacer(ok, mal) {
   </main>
 
 <script>
-var cargado = {}, sesion = null, VISTAS = ['Dashboard', 'Mono', 'Radar', 'Addi', 'Transp', 'Compras', 'BajaRot', 'Precierre', 'Cartera', 'AuditorNov', 'IngEgr', 'GestionNov', 'CreacionGuias', 'IngresosEffi', 'PublicidadWP', 'CentroControl', 'PyG'];
+var cargado = {}, sesion = null, VISTAS = ['Dashboard', 'Mono', 'Radar', 'Addi', 'Transp', 'Compras', 'BajaRot', 'Precierre', 'Cartera', 'AuditorNov', 'IngEgr', 'GestionNov', 'CreacionGuias', 'IngresosEffi', 'PublicidadWP', 'CentroControl', 'PyG', 'ActualizaStock'];
 
 // Cada llamada al servidor lleva el PIN; el servidor revisa que el perfil tenga acceso a lo que pide.
 function llamar(funcion, argumento) {
@@ -388,7 +396,7 @@ function abrir(vista) {
   });
   // En celular la barra de pestañas se desliza: la pestaña abierta queda a la vista.
   var bt = document.getElementById('nav' + vista); if (bt.scrollIntoView && innerWidth <= 700) bt.scrollIntoView({ block: 'nearest', inline: 'center' });
-  if (!cargado[vista]) { cargado[vista] = true; ({ Dashboard: cargarDashboard, Mono: cargarMono, Radar: cargarRadar, Addi: cargarAddi, Transp: cargarTransp, Compras: cargarCompras, BajaRot: cargarBajaRot, Precierre: cargarPrecierre, Cartera: cargarCartera, AuditorNov: cargarAuditorNov, IngEgr: cargarIngEgr, GestionNov: cargarGestionNov, CreacionGuias: cargarCreacionGuias, IngresosEffi: cargarIngresosEffi, PublicidadWP: cargarPublicidadWP, CentroControl: cargarCentroControl, PyG: cargarPyG })[vista](); }
+  if (!cargado[vista]) { cargado[vista] = true; ({ Dashboard: cargarDashboard, Mono: cargarMono, Radar: cargarRadar, Addi: cargarAddi, Transp: cargarTransp, Compras: cargarCompras, BajaRot: cargarBajaRot, Precierre: cargarPrecierre, Cartera: cargarCartera, AuditorNov: cargarAuditorNov, IngEgr: cargarIngEgr, GestionNov: cargarGestionNov, CreacionGuias: cargarCreacionGuias, IngresosEffi: cargarIngresosEffi, PublicidadWP: cargarPublicidadWP, CentroControl: cargarCentroControl, PyG: cargarPyG, ActualizaStock: cargarActualizaStock })[vista](); }
   // Los módulos del Precierre comparten el período y los filtros: el elegido se repinta al volver a la pestaña.
   else if (vista === 'Precierre' && vp.datos) PINTAR_MODULO[moduloPC]();
 }
@@ -405,6 +413,8 @@ document.getElementById('navIngresosEffi').addEventListener('click', function ()
 document.getElementById('navPublicidadWP').addEventListener('click', function () { abrir('PublicidadWP'); });
 document.getElementById('navCentroControl').addEventListener('click', function () { abrir('CentroControl'); });
 document.getElementById('navPyG').addEventListener('click', function () { abrir('PyG'); });
+document.getElementById('navActualizaStock').addEventListener('click', function () { abrir('ActualizaStock'); });
+[].forEach.call(document.querySelectorAll('#cuentaActualizaStock button'), function (b) { b.addEventListener('click', function () { cambiarCuentaAS(b.getAttribute('data-cuenta')); }); });
 [].forEach.call(document.querySelectorAll('#modPyG button'), function (b) { b.addEventListener('click', function () { pgMod = b.getAttribute('data-mod'); [].forEach.call(document.querySelectorAll('#modPyG button'), function (x) { x.classList.toggle('activo', x === b); }); if (pg) pintarPyG(); }); });
 [].forEach.call(document.querySelectorAll('#paisCentroControl button'), function (b) { b.addEventListener('click', function () { cambiarPaisCC(b.getAttribute('data-pais')); }); });
 [].forEach.call(document.querySelectorAll('#modCentroControl button'), function (b) { b.addEventListener('click', function () { ccMod = b.getAttribute('data-mod'); [].forEach.call(document.querySelectorAll('#modCentroControl button'), function (x) { x.classList.toggle('activo', x === b); }); if (cc) pintarCentroControl(); }); });
@@ -420,6 +430,95 @@ document.getElementById('navDashboard').addEventListener('click', function () { 
 document.getElementById('navMono').addEventListener('click', function () { abrir('Mono'); });
 document.getElementById('navRadar').addEventListener('click', function () { abrir('Radar'); });
 document.getElementById('navAddi').addEventListener('click', function () { abrir('Addi'); });
+
+// ---------- Actualiza stock (2026-12-09) ----------
+// A las 9:00 a.m. se revisa Effi UNA vez y se arma la lista de artículos cuyo stock cambió desde el día anterior.
+// Con esa misma lista Claude (en Chrome) actualiza Mercado Libre SAS y después Mercado Libre Simple, sin volver a mirar Effi.
+// Lo que falla en una cuenta queda pendiente y se reintenta al día siguiente con el stock de ese día.
+var as = null, asSel = null, asCuenta = 'sas';
+var NOMBRE_AS = { sas: 'Mercado Libre SAS', simple: 'Mercado Libre Simple' };
+function cargarActualizaStock() {
+  llamar('obtenerArchivo', 'ActualizaStock').then(function (r) { as = JSON.parse(r.contenido); pintarActualizaStock(); })
+    .catch(function (e) { cargado.ActualizaStock = false; mostrarError('avisoActualizaStock', e); });
+}
+function cambiarCuentaAS(k) {
+  if (!NOMBRE_AS[k] || k === asCuenta) return;
+  asCuenta = k;
+  [].forEach.call(document.querySelectorAll('#cuentaActualizaStock button'), function (b) { b.classList.toggle('activo', b.getAttribute('data-cuenta') === k); });
+  if (as) pintarActualizaStock();
+}
+function pintarActualizaStock() {
+  var c = document.getElementById('contenidoActualizaStock');
+  c.innerHTML = '';
+  document.getElementById('avisoActualizaStock').style.display = 'none';
+  c.style.display = 'block';
+  var nombre = NOMBRE_AS[asCuenta];
+  c.appendChild(el('h1', null, 'Actualiza stock · ' + nombre));
+  c.appendChild(el('div', 'sub', 'A las 9:00 a.m. se revisa Effi una sola vez y se arma la lista de artículos cuyo stock cambió desde el día anterior ' +
+    '(todas las bodegas menos Garantías; combos según sus componentes). Con esa lista se actualiza Mercado Libre SAS y después Mercado Libre Simple, sin volver a mirar Effi. ' +
+    'El SKU de la publicación es la referencia de Effi; las publicaciones con -D, -D2 o -C reciben el mismo stock. Lo que no se pudo cambiar queda pendiente para el día siguiente. ' +
+    'Corre ' + String(as.programacion || 'lunes a sábado a las 9:00 a.m.') + ' en el PC (tarea MakivoActualizaStockML, Chrome con los dos perfiles abiertos).'));
+  var lista = (as.corridas || []).slice();
+  if (!lista.length) { c.appendChild(el('div', 'vacio', 'Todavía no hay corridas.')); return; }
+  var ult = lista.filter(function (x) { return !x.manual; })[0];
+  if (ult && Date.now() - new Date(ult.fecha.replace(' ', 'T') + '-05:00').getTime() > 50 * 3600 * 1000)
+    c.appendChild(el('div', 'alerta', 'La última revisión de Effi fue hace más de 50 horas: revisa que el PC esté prendido y que la tarea MakivoActualizaStockML esté corriendo.'));
+  if (!asSel || !lista.some(function (x) { return x.id === asSel; })) asSel = lista[0].id;
+  var s = el('select'); s.style.cssText = 'padding:6px 8px;font:inherit;border:1px solid var(--borde);border-radius:7px;margin-bottom:14px;max-width:100%';
+  lista.forEach(function (x) {
+    var cu = (x.cuentas || {})[asCuenta], est = x.error ? 'error en Effi' : !cu ? '—' : ({ ok: 'hecha', error: 'con error', pendiente: 'sin hacer' })[cu.estado] || cu.estado;
+    var o = el('option', null, fechaLarga(x.id) + (x.manual ? ' · pasada manual' : '') + ' · ' + est); o.value = x.id; if (x.id === asSel) o.selected = true; s.appendChild(o);
+  });
+  s.addEventListener('change', function () { asSel = s.value; pintarActualizaStock(); });
+  var f0 = el('div'); f0.appendChild(el('span', 'nota', 'Día: ')); f0.appendChild(s); c.appendChild(f0);
+  var x = lista.filter(function (y) { return y.id === asSel; })[0];
+  if (x.nota) c.appendChild(el('div', 'nota', x.nota));
+  if (x.error) { c.appendChild(el('div', 'alerta', x.error + '. Ese día no se cambió nada en Mercado Libre; al día siguiente se toman los cambios de los dos días.')); return; }
+  var cu = (x.cuentas || {})[asCuenta];
+  if (!cu) { c.appendChild(el('div', 'vacio', 'No hay datos de esta cuenta ese día.')); return; }
+  var res = cu.resultados || [], effi = x.effi || {};
+  var cuenta = function (e) { return res.filter(function (r) { return r.estado === e; }); };
+  var act = cuenta('actualizado'), ya = cuenta('ya estaba'), nop = cuenta('no publicado'), err = cuenta('error');
+  var pubs = act.reduce(function (a, r) { return a + (r.publicaciones || []).filter(function (p) { return p.antes !== p.ahora; }).length; }, 0);
+  if (cu.estado === 'pendiente') c.appendChild(el('div', 'alerta', 'Esta cuenta todavía no se ha actualizado con la lista de este día (' + n((cu.lista || []).length) + ' artículos por revisar).'));
+  if (cu.estado === 'error') c.appendChild(el('div', 'alerta', 'No se pudo trabajar la cuenta: ' + (cu.mensaje || 'sin detalle') + '. Toda la lista quedó pendiente para el día siguiente.'));
+  if (cu.nota) c.appendChild(el('div', 'nota', cu.nota));
+  var k = el('div', 'kpis');
+  k.appendChild(kpi(effi.cambios ? n(effi.cambios.length) : '—', 'Cambiaron en Effi', effi.referencias ? 'de ' + n(effi.referencias) + ' referencias' : null));
+  k.appendChild(kpi(n((cu.lista || []).length), 'Por revisar en ' + nombre.replace('Mercado Libre ', ''), n((cu.lista || []).filter(function (l) { return /^pendiente/.test(l.motivo || ''); }).length) + ' pendientes de días anteriores'));
+  k.appendChild(kpi(n(act.length), 'Artículos actualizados', n(pubs) + ' publicaciones cambiadas'));
+  k.appendChild(kpi(n(ya.length + nop.length), 'Sin cambio', n(ya.length) + ' ya estaban · ' + n(nop.length) + ' no publicados'));
+  k.appendChild(kpi(n(err.length + (cu.sinRevisar || []).length), 'Con problema', cu.pendientesDespues != null ? n(cu.pendientesDespues) + ' pendientes para el día siguiente' : null));
+  c.appendChild(k);
+  if (cu.fin) c.appendChild(el('div', 'nota', 'Cuenta trabajada: ' + fechaHora(cu.fin) + '.'));
+  var nombreDe = {}; (cu.lista || []).forEach(function (l) { nombreDe[l.ref.toUpperCase()] = l; });
+  var prod = function (r) { var l = nombreDe[String(r.ref).toUpperCase()]; return (l && l.nombre) || r.nombre || '—'; };
+  // Lo que no se pudo
+  var tp = tarjeta('Lo que no se pudo actualizar');
+  var filasNo = err.map(function (r) { var l = nombreDe[r.ref.toUpperCase()]; return [r.ref, prod(r), l ? n(l.stock) : '—', r.nota || '—']; });
+  (cu.sinRevisar || []).forEach(function (ref) { var l = nombreDe[ref.toUpperCase()] || {}; filasNo.push([ref, l.nombre || '—', n(l.stock), 'No se alcanzó a revisar']); });
+  tp.appendChild(tablaSimple(['Referencia', 'Producto', 'Stock Effi', 'Motivo'], filasNo, [2], cu.estado === 'pendiente' ? 'Todavía no se ha trabajado esta cuenta.' : 'Todo lo de la lista quedó revisado.'));
+  c.appendChild(tp);
+  // Actualizadas
+  var ta = tarjeta('Publicaciones actualizadas', 'Antes = stock que tenía la publicación en Mercado Libre; ahora = stock de Effi. ✔ = se comprobó después en Mercado Libre.');
+  var filasA = [];
+  act.forEach(function (r) { (r.publicaciones || []).forEach(function (p) { filasA.push([p.sku || r.ref, p.titulo || prod(r), n(p.antes), n(p.ahora), p.verificado ? '✔' : '—']); }); });
+  ta.appendChild(tablaSimple(['SKU', 'Publicación / producto', 'Antes', 'Ahora', 'Comprobado'], filasA, [2, 3], 'Ninguna.'));
+  c.appendChild(ta);
+  // Sin cambio
+  if (ya.length || nop.length) {
+    var tsc = tarjeta('Revisados sin cambio', 'Ya estaban = la publicación ya tenía el stock de Effi. No publicados = la referencia no tiene publicación en esta cuenta.');
+    tsc.appendChild(tabla(['Referencia', 'Producto', 'Resultado'], ya.concat(nop).map(function (r) { return [r.ref, prod(r), r.estado === 'ya estaba' ? 'Ya estaba' : 'No publicado']; }), []));
+    c.appendChild(tsc);
+  }
+  // Cambios en Effi del día (los mismos para las dos cuentas)
+  if (effi.cambios) {
+    var te = tarjeta('Cambios de stock en Effi', 'Revisión de las ' + fechaHora(x.fecha) + ' contra la del ' + fechaHora(effi.desde || '') + '. Es la misma lista para las dos cuentas.');
+    te.appendChild(tablaSimple(['Referencia', 'Producto', 'Antes', 'Ahora', 'Combo'], effi.cambios.map(function (e) { return [e.ref, e.nombre, e.antes == null ? 'nuevo' : n(e.antes), n(e.ahora), e.combo ? 'Sí' : '']; }), [2, 3], 'Ningún artículo cambió de stock.'));
+    (effi.avisos || []).forEach(function (a) { te.appendChild(el('div', 'nota', '⚠️ ' + a)); });
+    c.appendChild(te);
+  }
+}
 
 // ---------- Dashboard ABC ----------
 // Es la misma página que genera el agente. Se abre en un marco y guarda las exclusiones a través de este puente.

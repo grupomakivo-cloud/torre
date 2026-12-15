@@ -129,6 +129,13 @@ window.google = { script: { get run() { return (function hacer(ok, mal) {
   .cartera-texto { width:100%; margin-top:8px; padding:7px 9px; font:inherit; font-size:13px; border:1px solid var(--borde); border-radius:8px; resize:vertical; }
   .cartera-guardar { margin-top:6px; padding:7px 14px; font:inherit; font-weight:600; background:var(--azul); color:#fff; border:0; border-radius:7px; cursor:pointer; }
   .cartera-guardar:disabled { opacity:.6; cursor:default; }
+  .rg-acciones { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:0 0 10px; }
+  .rg-acciones button { padding:6px 12px; font:inherit; font-size:13px; font-weight:600; border:1px solid var(--borde); background:var(--superficie); border-radius:7px; cursor:pointer; }
+  .rg-acciones button.principal { background:var(--azul); color:#fff; border-color:var(--azul); }
+  .rg-acciones button:disabled { opacity:.55; cursor:default; }
+  .rg-acciones input, .rg-acciones select { padding:6px 8px; font:inherit; font-size:13px; border:1px solid var(--borde); border-radius:7px; }
+  .rg-marca { display:inline-block; font-size:12px; background:#eef2f8; border-radius:6px; padding:1px 6px; margin:1px 2px 1px 0; white-space:nowrap; }
+  .rg-nuevo { color:var(--mal); font-weight:600; }
   .cartera-filtros { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
   .cartera-filtros button { font:inherit; font-size:13px; padding:5px 12px; border:1px solid var(--borde); border-radius:20px; background:var(--superficie); cursor:pointer; }
   .cartera-filtros button.activo { background:#14213a; border-color:#14213a; color:#fff; }
@@ -202,6 +209,7 @@ window.google = { script: { get run() { return (function hacer(ok, mal) {
       <button id="navCentroControl">Predictivo</button>
       <button id="navPyG">P&amp;G</button>
       <button id="navActualizaStock">Actualiza stock</button>
+      <button id="navReporteGuias">Reporte de guías</button>
     </nav>
     <div class="perfil" id="perfil" style="display:none"><span id="nombrePerfil"></span> · <a href="#" id="salir" style="color:#cfd6e4">Salir</a></div>
   </header>
@@ -271,6 +279,13 @@ window.google = { script: { get run() { return (function hacer(ok, mal) {
       <div class="aviso" id="avisoCreacionGuias">Cargando el informe de creación de guías...</div>
       <div class="contenido" id="contenidoCreacionGuias" style="display:none"></div>
     </section>
+    <section class="vista" id="vistaReporteGuias">
+      <div class="modulos" id="modReporteGuias" style="margin-bottom:6px">
+        <button data-mod="dev" class="activo">Devoluciones</button><button data-mod="gen">Generadas</button>
+      </div>
+      <div class="aviso" id="avisoReporteGuias">Cargando el reporte de guías...</div>
+      <div class="contenido" id="contenidoReporteGuias" style="display:none"></div>
+    </section>
     <section class="vista" id="vistaActualizaStock">
       <div class="modulos" id="cuentaActualizaStock" style="margin-bottom:6px">
         <button data-cuenta="sas" class="activo">Mercado Libre SAS</button><button data-cuenta="simple">Mercado Libre Simple</button><button data-cuenta="exito-sas">Éxito SAS</button><button data-cuenta="exito-simple">Éxito Simple</button><button data-cuenta="dropi">Dropi</button>
@@ -329,7 +344,7 @@ window.google = { script: { get run() { return (function hacer(ok, mal) {
   </main>
 
 <script>
-var cargado = {}, sesion = null, VISTAS = ['Dashboard', 'Mono', 'Radar', 'Addi', 'Transp', 'Compras', 'BajaRot', 'Precierre', 'Cartera', 'AuditorNov', 'IngEgr', 'GestionNov', 'CreacionGuias', 'IngresosEffi', 'PublicidadWP', 'CentroControl', 'PyG', 'ActualizaStock'];
+var cargado = {}, sesion = null, VISTAS = ['Dashboard', 'Mono', 'Radar', 'Addi', 'Transp', 'Compras', 'BajaRot', 'Precierre', 'Cartera', 'AuditorNov', 'IngEgr', 'GestionNov', 'CreacionGuias', 'IngresosEffi', 'PublicidadWP', 'CentroControl', 'PyG', 'ActualizaStock', 'ReporteGuias'];
 
 // Cada llamada al servidor lleva el PIN; el servidor revisa que el perfil tenga acceso a lo que pide.
 function llamar(funcion, argumento) {
@@ -396,7 +411,7 @@ function abrir(vista) {
   });
   // En celular la barra de pestañas se desliza: la pestaña abierta queda a la vista.
   var bt = document.getElementById('nav' + vista); if (bt.scrollIntoView && innerWidth <= 700) bt.scrollIntoView({ block: 'nearest', inline: 'center' });
-  if (!cargado[vista]) { cargado[vista] = true; ({ Dashboard: cargarDashboard, Mono: cargarMono, Radar: cargarRadar, Addi: cargarAddi, Transp: cargarTransp, Compras: cargarCompras, BajaRot: cargarBajaRot, Precierre: cargarPrecierre, Cartera: cargarCartera, AuditorNov: cargarAuditorNov, IngEgr: cargarIngEgr, GestionNov: cargarGestionNov, CreacionGuias: cargarCreacionGuias, IngresosEffi: cargarIngresosEffi, PublicidadWP: cargarPublicidadWP, CentroControl: cargarCentroControl, PyG: cargarPyG, ActualizaStock: cargarActualizaStock })[vista](); }
+  if (!cargado[vista]) { cargado[vista] = true; ({ Dashboard: cargarDashboard, Mono: cargarMono, Radar: cargarRadar, Addi: cargarAddi, Transp: cargarTransp, Compras: cargarCompras, BajaRot: cargarBajaRot, Precierre: cargarPrecierre, Cartera: cargarCartera, AuditorNov: cargarAuditorNov, IngEgr: cargarIngEgr, GestionNov: cargarGestionNov, CreacionGuias: cargarCreacionGuias, IngresosEffi: cargarIngresosEffi, PublicidadWP: cargarPublicidadWP, CentroControl: cargarCentroControl, PyG: cargarPyG, ActualizaStock: cargarActualizaStock, ReporteGuias: cargarReporteGuias })[vista](); }
   // Los módulos del Precierre comparten el período y los filtros: el elegido se repinta al volver a la pestaña.
   else if (vista === 'Precierre' && vp.datos) PINTAR_MODULO[moduloPC]();
 }
@@ -414,6 +429,8 @@ document.getElementById('navPublicidadWP').addEventListener('click', function ()
 document.getElementById('navCentroControl').addEventListener('click', function () { abrir('CentroControl'); });
 document.getElementById('navPyG').addEventListener('click', function () { abrir('PyG'); });
 document.getElementById('navActualizaStock').addEventListener('click', function () { abrir('ActualizaStock'); });
+document.getElementById('navReporteGuias').addEventListener('click', function () { abrir('ReporteGuias'); });
+[].forEach.call(document.querySelectorAll('#modReporteGuias button'), function (b) { b.addEventListener('click', function () { rgMod = b.getAttribute('data-mod'); rgSel = {}; [].forEach.call(document.querySelectorAll('#modReporteGuias button'), function (x) { x.classList.toggle('activo', x === b); }); if (rg) pintarReporteGuias(); }); });
 [].forEach.call(document.querySelectorAll('#cuentaActualizaStock button'), function (b) { b.addEventListener('click', function () { cambiarCuentaAS(b.getAttribute('data-cuenta')); }); });
 [].forEach.call(document.querySelectorAll('#modPyG button'), function (b) { b.addEventListener('click', function () { pgMod = b.getAttribute('data-mod'); [].forEach.call(document.querySelectorAll('#modPyG button'), function (x) { x.classList.toggle('activo', x === b); }); if (pg) pintarPyG(); }); });
 [].forEach.call(document.querySelectorAll('#paisCentroControl button'), function (b) { b.addEventListener('click', function () { cambiarPaisCC(b.getAttribute('data-pais')); }); });
@@ -527,6 +544,170 @@ function pintarActualizaStock() {
     (effi.avisos || []).forEach(function (a) { te.appendChild(el('div', 'nota', '⚠️ ' + a)); });
     c.appendChild(te);
   }
+}
+
+// ---------- Reporte de guías (2026-12-14) ----------
+// Devoluciones: guías que la transportadora marcó como devueltas y que, 12 horas corridas después de su último estado, siguen sin
+// devolución de venta en su remisión. Generadas: guías que 12 horas corridas después de creadas no han salido de "Generada".
+// Se reportan a la asesora logística de Effi para que cree la PQR. Dany y Mabel marcan el seguimiento de cada guía.
+var rg = null, rgMod = 'dev', rgSel = {}, rgOcupado = false;
+var RG_LISTA = { dev: 'devoluciones', gen: 'generadas' };
+function cargarReporteGuias() {
+  llamar('obtenerReporteGuias').then(function (r) { rg = r; pintarReporteGuias(); })
+    .catch(function (e) { cargado.ReporteGuias = false; mostrarError('avisoReporteGuias', e); });
+}
+function rgMarcar(campo, valor, claves) {
+  if (rgOcupado) return;
+  claves = claves || Object.keys(rgSel);
+  if (!claves.length) return;
+  rgOcupado = true; pintarReporteGuias();
+  llamar('marcarReporteGuia', { tipo: rgMod, claves: claves, campo: campo, valor: valor })
+    .then(function (r) { rg = r; rgSel = {}; rgOcupado = false; pintarReporteGuias(); })
+    .catch(function (e) { rgOcupado = false; pintarReporteGuias(); alert('No se pudo guardar: ' + (e && e.message ? e.message : e)); });
+}
+// Quita "Llegó a bodega" y "No aplica" de las guías elegidas (vuelven a su lista).
+function rgVolverALista(claves) {
+  if (rgOcupado || !claves.length) return;
+  rgOcupado = true; pintarReporteGuias();
+  llamar('marcarReporteGuia', { tipo: rgMod, claves: claves, campo: 'llego', valor: false })
+    .then(function () { return llamar('marcarReporteGuia', { tipo: rgMod, claves: claves, campo: 'noaplica', valor: false }); })
+    .then(function (r) { rg = r; rgSel = {}; rgOcupado = false; pintarReporteGuias(); })
+    .catch(function (e) { rgOcupado = false; pintarReporteGuias(); alert('No se pudo guardar: ' + (e && e.message ? e.message : e)); });
+}
+function rgHoras(h) { return h >= 24 ? n(Math.floor(h)) + ' h (' + (Math.round(h / 2.4) / 10).toLocaleString('es-CO') + ' días)' : (Math.round(h * 10) / 10).toLocaleString('es-CO') + ' h'; }
+function rgFecha(s) { return s ? fechaLarga(s.slice(0, 10)) + ' ' + s.slice(11, 16) : '—'; }
+function rgMensaje(guias) {
+  var dev = rgMod === 'dev';
+  var t = dev
+    ? 'Hola, por favor abrir PQR por estas guías: la transportadora las reporta como devueltas, pero no han llegado a nuestra bodega (MAKIVO).\n\n'
+    : 'Hola, por favor abrir PQR por estas guías: siguen en estado Generada y la transportadora no las ha recogido ni movido (MAKIVO).\n\n';
+  guias.forEach(function (g, i) {
+    t += (i + 1) + '. ' + g.tr + ' · guía ' + (g.guia || 'sin número') + (g.guiaDevolucion ? ' (guía de devolución ' + g.guiaDevolucion + ')' : '') +
+      ' · ' + (dev ? 'último estado "' + g.estado + '" el ' : 'creada el ') + rgFecha(g.desde) +
+      (g.remision ? ' · remisión ' + g.remision : '') + (g.relacion ? ' · relación ' + g.relacion : '') +
+      ' · destino ' + (g.ciudad || '—') + ' · valor declarado $' + n(g.declarado) + '\n';
+  });
+  return t + '\nGracias.';
+}
+function rgCopiar(texto, boton) {
+  var listo = function () { var t = boton.textContent; boton.textContent = '✔ Copiado'; setTimeout(function () { boton.textContent = t; }, 1800); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texto).then(listo, function () { rgCopiarViejo(texto); listo(); });
+  else { rgCopiarViejo(texto); listo(); }
+}
+function rgCopiarViejo(texto) {
+  var a = document.createElement('textarea'); a.value = texto; a.style.position = 'fixed'; a.style.opacity = '0';
+  document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (e) {} document.body.removeChild(a);
+}
+function pintarReporteGuias() {
+  var c = document.getElementById('contenidoReporteGuias');
+  c.innerHTML = '';
+  document.getElementById('avisoReporteGuias').style.display = 'none';
+  c.style.display = 'block';
+  var dev = rgMod === 'dev', todas = rg[RG_LISTA[rgMod]] || [];
+  c.appendChild(el('h1', null, 'Reporte de guías · ' + (dev ? 'Devoluciones' : 'Generadas')));
+  c.appendChild(el('div', 'sub', dev
+    ? 'Guías que la transportadora marcó como devueltas. El reloj arranca en el último estado que reportó (si abrió guía de devolución, el de esa guía) y cuenta horas corridas. ' +
+      'Si pasan ' + rg.criterios.horasPlazo + ' horas y la remisión no tiene devolución de venta, la guía se reporta a la asesora de Effi para la PQR. Cuando se crea la devolución, la guía sale sola de aquí.'
+    : 'Guías que siguen en estado Generada. El reloj arranca cuando se creó la guía y cuenta horas corridas. ' +
+      'Si pasan ' + rg.criterios.horasPlazo + ' horas sin que la transportadora la mueva, se reporta a la asesora de Effi para la PQR. Cuando la guía se mueve, sale sola de aquí.'));
+  var corr = rg.corridas || [], ult = corr[corr.length - 1];
+  c.appendChild(el('div', 'nota', 'Corre ' + (rg.programacion || '') + '. Datos de Effi del ' + rgFecha(rg.generadoEn) + '.'));
+  if (ult && ult.estado === 'error') c.appendChild(el('div', 'alerta', 'La última corrida falló (' + rgFecha(ult.fecha) + '): ' + (ult.error || '') + '. Se muestra el reporte anterior.'));
+  if (rg.generadoEn && Date.now() - new Date(rg.generadoEn.replace(' ', 'T') + ':00-05:00').getTime() > 4 * 864e5)
+    c.appendChild(el('div', 'alerta', 'El reporte tiene más de 4 días: revisa que el agente esté corriendo.'));
+  if (dev) (rg.estadosNuevos || []).forEach(function (e) {
+    c.appendChild(el('div', 'alerta', '⚠️ Estado nuevo de ' + e.tr + (e.guiaDevolucion ? ' (guía de devolución)' : '') + ': "' + e.estado + '" en ' + n(e.guias) +
+      ' guía(s), por ejemplo la ' + e.ejemplo + '. Revisar si es la entrega en bodega o un estado intermedio, y agregarlo al agente.'));
+  });
+  // Grupos
+  var marca = function (g) { return g.m || {}; };
+  var cerrada = function (g) { return !!(marca(g).llego || marca(g).noaplica); };
+  var porReportar = todas.filter(function (g) { return g.vencida && !marca(g).pqr && !cerrada(g); });
+  var reportadas = todas.filter(function (g) { return marca(g).pqr && !cerrada(g); });
+  var enPlazo = todas.filter(function (g) { return !g.vencida && !marca(g).pqr && !cerrada(g); });
+  var cerradas = todas.filter(cerrada);
+  var k = el('div', 'kpis');
+  k.appendChild(kpi(n(porReportar.length), 'Por reportar', 'pasaron ' + rg.criterios.horasPlazo + ' horas'));
+  k.appendChild(kpi(n(reportadas.length), 'Reportadas a Effi', 'con PQR, esperando'));
+  k.appendChild(kpi(n(enPlazo.length), 'En plazo', 'todavía no se reportan'));
+  if (dev) k.appendChild(kpi(n(rg.resumen.devoluciones.yaConDevolucion), 'Ya con devolución', 'de ' + n(rg.resumen.devoluciones.revisadas) + ' guías devueltas revisadas'));
+  c.appendChild(k);
+  c.appendChild(rgGrupo('Por reportar', 'Selecciona las guías, copia el mensaje para la asesora y, cuando te dé el número, márcalas como reportadas.', porReportar, 'reportar'));
+  c.appendChild(rgGrupo('Reportadas a Effi', 'Ya tienen PQR. Salen solas cuando ' + (dev ? 'se crea la devolución de venta' : 'la guía se mueve') + '.', reportadas, 'reportadas'));
+  c.appendChild(rgGrupo('En plazo', 'Todavía no cumplen ' + rg.criterios.horasPlazo + ' horas.', enPlazo, 'plazo'));
+  if (cerradas.length) c.appendChild(rgGrupo(dev ? 'Marcadas como llegadas o que no aplican' : 'Marcadas como que no aplican', 'Siguen sin ' + (dev ? 'devolución de venta' : 'moverse') + ' en Effi, pero alguien las marcó.', cerradas, 'cerradas'));
+}
+function rgGrupo(titulo, nota, lista, tipo) {
+  var dev = rgMod === 'dev';
+  var t = tarjeta(titulo + ' (' + n(lista.length) + ')', nota);
+  if (!lista.length) { t.appendChild(el('div', 'vacio', 'Ninguna.')); return t; }
+  var selDe = lista.filter(function (g) { return rgSel[g.k]; });
+  if (tipo !== 'plazo') {
+    var a = el('div', 'rg-acciones');
+    var bc = el('button', 'principal', selDe.length ? 'Copiar para la asesora Effi (' + selDe.length + ')' : 'Copiar para la asesora Effi (todas)');
+    bc.addEventListener('click', function () { rgCopiar(rgMensaje(selDe.length ? selDe : lista), bc); });
+    a.appendChild(bc);
+    if (tipo === 'reportar' || tipo === 'reportadas') {
+      var inp = el('input'); inp.placeholder = 'N.° de PQR'; inp.maxLength = 40; inp.style.width = '120px';
+      var bp = el('button', null, tipo === 'reportar' ? 'Marcar reportada' : 'Cambiar PQR');
+      bp.disabled = rgOcupado || !selDe.length;
+      bp.addEventListener('click', function () { rgMarcar('pqr', inp.value.trim() || true, selDe.map(function (g) { return g.k; })); });
+      a.appendChild(inp); a.appendChild(bp);
+      if (dev) { var bl = el('button', null, 'Llegó a bodega'); bl.disabled = rgOcupado || !selDe.length; bl.addEventListener('click', function () { rgMarcar('llego', true, selDe.map(function (g) { return g.k; })); }); a.appendChild(bl); }
+      var bn = el('button', null, 'No aplica'); bn.disabled = rgOcupado || !selDe.length; bn.addEventListener('click', function () { rgMarcar('noaplica', true, selDe.map(function (g) { return g.k; })); }); a.appendChild(bn);
+    }
+    if (tipo === 'reportadas' || tipo === 'cerradas') {
+      var bq = el('button', null, tipo === 'reportadas' ? 'Quitar PQR' : 'Volver a la lista');
+      bq.disabled = rgOcupado || !selDe.length;
+      bq.addEventListener('click', function () {
+        var cl = selDe.map(function (g) { return g.k; });
+        if (tipo === 'reportadas') rgMarcar('pqr', false, cl);
+        else rgVolverALista(cl);
+      });
+      a.appendChild(bq);
+    }
+    t.appendChild(a);
+  }
+  var cab = (tipo !== 'plazo' ? [''] : []).concat(['Guía', 'Transportadora', 'Destino', dev ? 'Último estado' : 'Estado', dev ? 'Desde' : 'Creada', 'Horas', dev ? 'Remisión' : 'Remisión / relación', 'Contenido', 'Valor declarado', 'Seguimiento']);
+  var caja = el('div', 'tabla'), tb = el('table'), th = el('thead'), fr = el('tr');
+  cab.forEach(function (x, i) {
+    var celda = el('th', x === 'Horas' || x === 'Valor declarado' ? 'num' : null);
+    if (i === 0 && tipo !== 'plazo') {
+      var todo = el('input'); todo.type = 'checkbox'; todo.checked = selDe.length === lista.length;
+      todo.addEventListener('change', function () { lista.forEach(function (g) { if (todo.checked) rgSel[g.k] = true; else delete rgSel[g.k]; }); pintarReporteGuias(); });
+      celda.appendChild(todo);
+    } else celda.textContent = x;
+    fr.appendChild(celda);
+  });
+  th.appendChild(fr); tb.appendChild(th);
+  var cu = el('tbody');
+  lista.forEach(function (g) {
+    var tr = el('tr'), m = g.m || {};
+    if (tipo !== 'plazo') {
+      var td0 = el('td'), ch = el('input'); ch.type = 'checkbox'; ch.checked = !!rgSel[g.k];
+      ch.addEventListener('change', function () { if (ch.checked) rgSel[g.k] = true; else delete rgSel[g.k]; pintarReporteGuias(); });
+      td0.appendChild(ch); tr.appendChild(td0);
+    }
+    var tdG = el('td'); tdG.appendChild(el('div', null, g.guia || 'sin número')); tdG.appendChild(el('div', 'nota', g.num + (g.guiaDevolucion ? ' · devolución ' + g.guiaDevolucion : '')));
+    tr.appendChild(tdG);
+    tr.appendChild(el('td', null, g.tr));
+    tr.appendChild(el('td', null, g.ciudad || '—'));
+    var tdE = el('td', g.nuevo ? 'rg-nuevo' : null, (g.nuevo ? '⚠️ ' : '') + (g.estado || '—')); tr.appendChild(tdE);
+    tr.appendChild(el('td', null, rgFecha(g.desde)));
+    tr.appendChild(el('td', 'num', rgHoras(g.horas)));
+    tr.appendChild(el('td', null, (g.remision || '—') + (g.relacion ? ' · ' + g.relacion : '')));
+    tr.appendChild(el('td', null, g.contenido || '—'));
+    tr.appendChild(el('td', 'num', '$' + n(g.declarado)));
+    var tdS = el('td');
+    if (m.pqr) tdS.appendChild(el('span', 'rg-marca', 'PQR ' + (m.pqr.n || 's/n') + ' · ' + m.pqr.p + ' ' + rgFecha(new Date(new Date(m.pqr.f).getTime() - 5 * 3600e3).toISOString().replace('T', ' ')).replace(/ \d\d:\d\d$/, '')));
+    if (m.llego) tdS.appendChild(el('span', 'rg-marca', 'Llegó · ' + m.llego.p));
+    if (m.noaplica) tdS.appendChild(el('span', 'rg-marca', 'No aplica · ' + m.noaplica.p));
+    if (!m.pqr && !m.llego && !m.noaplica) tdS.textContent = '—';
+    tr.appendChild(tdS);
+    cu.appendChild(tr);
+  });
+  tb.appendChild(cu); caja.appendChild(tb); t.appendChild(caja);
+  return t;
 }
 
 // ---------- Dashboard ABC ----------

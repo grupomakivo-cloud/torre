@@ -2728,9 +2728,10 @@ function pintarCreacionGuias() {
   var k = el('div', 'kpis');
   k.appendChild(kpi(n(rem.length), 'Remisiones creadas', dineroCG(rem.reduce(function (a, z) { return a + (z.r.total || 0); }, 0))));
   k.appendChild(kpi(n(conGuia.length), 'Guías creadas', 'Flete ' + dineroCG(flete)));
-  k.appendChild(kpi(n(sinGuia.length + noConv.length + (x.relacionesFallas || []).length + (x.recoleccionesFallas || []).length), 'Sin completar', sinGuia.length + ' sin guía · ' + noConv.length + ' sin convertir'));
+  k.appendChild(kpi(n(sinGuia.length + noConv.length + (x.relacionesFallas || []).length + (x.recoleccionesFallas || []).length + (x.dexterFallas || []).length), 'Sin completar', sinGuia.length + ' sin guía · ' + noConv.length + ' sin convertir'));
   if (!cr) {
     k.appendChild(kpi(n((x.relaciones || []).length), 'Relaciones de despacho', n((x.relaciones || []).reduce(function (a, r) { return a + (r.documentos || 0); }, 0)) + ' documentos'));
+    if (x.dexter) k.appendChild(kpi(n(x.dexter.length), 'A DEXTER (Valle)', 'Pedidos creados con PW'));
     k.appendChild(kpi(n((x.recolecciones || []).length), 'Recolecciones', n((x.recolecciones || []).reduce(function (a, r) { return a + (r.guias || 0); }, 0)) + ' guías'));
   }
   c.appendChild(k);
@@ -2741,6 +2742,7 @@ function pintarCreacionGuias() {
   sinGuia.forEach(function (z) { filasNo.push([z.p.nombre, z.r.remision + ' (orden ' + z.r.orden + ')', z.r.ciudad || '—', 'Remisión sin guía', (z.r.intentos || []).join(' · ') || (cr ? 'RED LOGISTIC no la aceptó: hacerla a mano' : 'Ninguna transportadora del ranking la aceptó')]); });
   (x.relacionesFallas || []).forEach(function (f) { filasNo.push(['Relaciones', f.ruta, '—', n(f.guias) + ' guía(s) sin relación', f.motivo]); });
   (x.recoleccionesFallas || []).forEach(function (f) { filasNo.push(['Recolecciones', f.transportadora, '—', n(f.guias) + ' guía(s) sin recolección para el ' + fechaLarga(f.fecha), f.motivo]); });
+  (x.dexterFallas || []).forEach(function (f) { filasNo.push(['DEXTER · ' + f.tipo, f.orden + (f.remision ? ' (remisión ' + f.remision + ')' : '') + (f.pedido ? ' · ' + f.pedido : ''), f.ciudad || '—', f.pedido ? 'Sin pasar a Despachada' : 'Sin crear en DEXTER', f.motivo]); });
   if (!filasNo.length) tp.appendChild(el('div', 'nota', x.estado === 'ok' ? 'Todo se completó.' : 'No hay pendientes registrados en lo que alcanzó a hacer.'));
   else tp.appendChild(tabla(['Paso', 'Documento', 'Ciudad', 'Qué faltó', 'Por qué'], filasNo, []));
   c.appendChild(tp);
@@ -2753,6 +2755,15 @@ function pintarCreacionGuias() {
     }), [3, 7, 8]));
     c.appendChild(t);
   });
+  // Valle de Aburrá -> DEXTER (2026-12-16): LucidBot y "paga al recibir" en Generada (DEXTER + Despachada en Effi) y Mercado pago (remisión sin guía + DEXTER)
+  if (!cr && (x.dexter || x.dexterFallas)) {
+    var td = tarjeta('Valle de Aburrá → DEXTER', 'LucidBot y "paga al recibir" en Generada: se crean en DEXTER (cliente con PW, usuario Agente) y la orden pasa a Despachada en Effi. Mercado pago: remisión sin guía y pedido en DEXTER con pago previo Mercado Pago (queda por aprobar).');
+    if ((x.dexter || []).length) td.appendChild(tabla(['Tipo', 'Orden', 'Remisión', 'Ciudad', 'Total', 'Pedido DEXTER', 'Effi'], x.dexter.map(function (d) {
+      return [d.tipo, d.orden, d.remision || '—', d.ciudad || '—', dineroCG(d.total || 0), d.pedido, d.effi || '—'];
+    }), [4]));
+    else td.appendChild(el('div', 'nota', 'No hubo órdenes del Valle de Aburrá para pasar a DEXTER en esta corrida.'));
+    c.appendChild(td);
+  }
   if (cr) return;
   var tr = tarjeta('Relaciones de despacho', 'Solo las guías que se generaron en esta corrida (no las de otras corridas ni las hechas a mano), una relación por transportadora en su ruta CR.');
   tr.appendChild(tabla(['Relación', 'Ruta', 'Documentos', 'Por cobrar'], (x.relaciones || []).map(function (r) { return [r.relacion, r.ruta, n(r.documentos), pesos(r.pdte_cobro || 0)]; }), [2, 3]));

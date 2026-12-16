@@ -678,11 +678,17 @@ function rgGrupo(titulo, nota, lista, tipo) {
     bc.addEventListener('click', function () { rgCopiar(rgMensaje(selDe.length ? selDe : lista), bc); });
     a.appendChild(bc);
     if (tipo === 'reportar' || tipo === 'reportadas') {
-      var inp = el('input'); inp.placeholder = 'N.° de PQR'; inp.maxLength = 40; inp.style.width = '120px';
-      var bp = el('button', null, tipo === 'reportar' ? 'Marcar reportada' : 'Cambiar PQR');
-      bp.disabled = rgOcupado || !selDe.length;
-      bp.addEventListener('click', function () { rgMarcar('pqr', inp.value.trim() || true, selDe.map(function (g) { return g.k; })); });
-      a.appendChild(inp); a.appendChild(bp);
+      // Devoluciones (2026-12-16): sin el campo "N.° de PQR"; el texto y la fecha se escriben en cada fila.
+      if (!dev) {
+        var inp = el('input'); inp.placeholder = 'N.° de PQR'; inp.maxLength = 40; inp.style.width = '120px';
+        a.appendChild(inp);
+      }
+      if (!dev || tipo === 'reportar') {
+        var bp = el('button', null, tipo === 'reportar' ? 'Marcar reportada' : 'Cambiar PQR');
+        bp.disabled = rgOcupado || !selDe.length;
+        bp.addEventListener('click', function () { rgMarcar('pqr', dev ? { n: '', d: rgDia() } : (inp.value.trim() || true), selDe.map(function (g) { return g.k; })); });
+        a.appendChild(bp);
+      }
       if (dev) { var bl = el('button', null, 'Llegó a bodega'); bl.disabled = rgOcupado || !selDe.length; bl.addEventListener('click', function () { rgMarcar('llego', true, selDe.map(function (g) { return g.k; })); }); a.appendChild(bl); }
       var bn = el('button', null, 'No aplica'); bn.disabled = rgOcupado || !selDe.length; bn.addEventListener('click', function () { rgMarcar('noaplica', true, selDe.map(function (g) { return g.k; })); }); a.appendChild(bn);
     }

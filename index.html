@@ -568,11 +568,11 @@ function rgMarcar(campo, valor, claves) {
     .then(function (r) { rg = r; rgSel = {}; rgOcupado = false; pintarReporteGuias(); })
     .catch(function (e) { rgOcupado = false; pintarReporteGuias(); alert('No se pudo guardar: ' + (e && e.message ? e.message : e)); });
 }
-// Quita "Llegó a bodega" y "No aplica" de las guías elegidas (vuelven a su lista).
+// Quita "Llegó a bodega" (o "Sin stock" en Generadas) y "No aplica" de las guías elegidas (vuelven a su lista).
 function rgVolverALista(claves) {
   if (rgOcupado || !claves.length) return;
   rgOcupado = true; pintarReporteGuias();
-  llamar('marcarReporteGuia', { tipo: rgMod, claves: claves, campo: 'llego', valor: false })
+  llamar('marcarReporteGuia', { tipo: rgMod, claves: claves, campo: rgMod === 'dev' ? 'llego' : 'sinstock', valor: false })
     .then(function () { return llamar('marcarReporteGuia', { tipo: rgMod, claves: claves, campo: 'noaplica', valor: false }); })
     .then(function (r) { rg = r; rgSel = {}; rgOcupado = false; pintarReporteGuias(); })
     .catch(function (e) { rgOcupado = false; pintarReporteGuias(); alert('No se pudo guardar: ' + (e && e.message ? e.message : e)); });
@@ -624,7 +624,7 @@ function pintarReporteGuias() {
   });
   // Grupos
   var marca = function (g) { return g.m || {}; };
-  var cerrada = function (g) { return !!(marca(g).llego || marca(g).noaplica); };
+  var cerrada = function (g) { return !!(marca(g).llego || marca(g).sinstock || marca(g).noaplica); };
   var porReportar = todas.filter(function (g) { return g.vencida && !marca(g).pqr && !cerrada(g); });
   var reportadas = todas.filter(function (g) { return marca(g).pqr && !cerrada(g); });
   var enPlazo = todas.filter(function (g) { return !g.vencida && !marca(g).pqr && !cerrada(g); });
@@ -637,11 +637,11 @@ function pintarReporteGuias() {
   c.appendChild(rgGrupo('Por reportar', 'Selecciona las guías, copia el mensaje para la asesora y, cuando te dé el número, márcalas como reportadas.', porReportar, 'reportar'));
   c.appendChild(rgGrupo('Reportadas a Effi', 'Ya tienen PQR. Salen solas cuando ' + (dev ? 'se crea la devolución de venta' : 'la guía se mueve') + '.', reportadas, 'reportadas'));
   c.appendChild(rgGrupo('En plazo', 'Todavía no cumplen ' + rg.criterios.horasPlazo + ' horas.', enPlazo, 'plazo'));
-  if (cerradas.length) c.appendChild(rgGrupo(dev ? 'Marcadas como llegadas o que no aplican' : 'Marcadas como que no aplican', 'Siguen sin ' + (dev ? 'devolución de venta' : 'moverse') + ' en Effi, pero alguien las marcó.', cerradas, 'cerradas'));
+  if (cerradas.length) c.appendChild(rgGrupo(dev ? 'Marcadas como llegadas o que no aplican' : 'Marcadas sin stock o que no aplican', 'Siguen sin ' + (dev ? 'devolución de venta' : 'moverse') + ' en Effi, pero alguien las marcó.', cerradas, 'cerradas'));
 }
 // Fecha AAAA-MM-DD en hora de Bogotá (de un ISO de servidor, o de hoy).
 function rgDia(iso) { return new Date((iso ? new Date(iso).getTime() : Date.now()) - 5 * 3600e3).toISOString().slice(0, 10); }
-// Devoluciones: casillas por guía. "Marcar como reportada" abre la fecha del reporte y un campo para escribir (PQR o nota).
+// Casillas por guía (Devoluciones y Generadas). "Marcar como reportada" abre la fecha del reporte y un campo para escribir (PQR o nota).
 function rgCasillas(tr, g, m) {
   var casilla = function (marcada, alCambiar) {
     var ch = el('input'); ch.type = 'checkbox'; ch.checked = !!marcada; ch.disabled = rgOcupado;
@@ -660,8 +660,10 @@ function rgCasillas(tr, g, m) {
     tdR.appendChild(el('div', 'nota', 'Marcó ' + m.pqr.p));
   }
   tr.appendChild(tdR);
-  var tdL = el('td', 'rg-check'); tdL.appendChild(casilla(m.llego, function (v) { rgMarcar('llego', v, [g.k]); }));
-  if (m.llego) tdL.appendChild(el('div', 'nota', m.llego.p));
+  // La del medio: "Llegó a bodega" en Devoluciones, "Sin stock" en Generadas.
+  var medio = rgMod === 'dev' ? 'llego' : 'sinstock';
+  var tdL = el('td', 'rg-check'); tdL.appendChild(casilla(m[medio], function (v) { rgMarcar(medio, v, [g.k]); }));
+  if (m[medio]) tdL.appendChild(el('div', 'nota', m[medio].p));
   tr.appendChild(tdL);
   var tdN = el('td', 'rg-check'); tdN.appendChild(casilla(m.noaplica, function (v) { rgMarcar('noaplica', v, [g.k]); }));
   if (m.noaplica) tdN.appendChild(el('div', 'nota', m.noaplica.p));
@@ -678,18 +680,15 @@ function rgGrupo(titulo, nota, lista, tipo) {
     bc.addEventListener('click', function () { rgCopiar(rgMensaje(selDe.length ? selDe : lista), bc); });
     a.appendChild(bc);
     if (tipo === 'reportar' || tipo === 'reportadas') {
-      // Devoluciones (2026-12-16): sin el campo "N.° de PQR"; el texto y la fecha se escriben en cada fila.
-      if (!dev) {
-        var inp = el('input'); inp.placeholder = 'N.° de PQR'; inp.maxLength = 40; inp.style.width = '120px';
-        a.appendChild(inp);
-      }
-      if (!dev || tipo === 'reportar') {
-        var bp = el('button', null, tipo === 'reportar' ? 'Marcar reportada' : 'Cambiar PQR');
+      // 2026-12-16: sin el campo "N.° de PQR" ni "Cambiar PQR"; el texto y la fecha se escriben en cada fila.
+      if (tipo === 'reportar') {
+        var bp = el('button', null, 'Marcar reportada');
         bp.disabled = rgOcupado || !selDe.length;
-        bp.addEventListener('click', function () { rgMarcar('pqr', dev ? { n: '', d: rgDia() } : (inp.value.trim() || true), selDe.map(function (g) { return g.k; })); });
+        bp.addEventListener('click', function () { rgMarcar('pqr', { n: '', d: rgDia() }, selDe.map(function (g) { return g.k; })); });
         a.appendChild(bp);
       }
-      if (dev) { var bl = el('button', null, 'Llegó a bodega'); bl.disabled = rgOcupado || !selDe.length; bl.addEventListener('click', function () { rgMarcar('llego', true, selDe.map(function (g) { return g.k; })); }); a.appendChild(bl); }
+      var medio = dev ? 'llego' : 'sinstock';
+      var bl = el('button', null, dev ? 'Llegó a bodega' : 'Sin stock'); bl.disabled = rgOcupado || !selDe.length; bl.addEventListener('click', function () { rgMarcar(medio, true, selDe.map(function (g) { return g.k; })); }); a.appendChild(bl);
       var bn = el('button', null, 'No aplica'); bn.disabled = rgOcupado || !selDe.length; bn.addEventListener('click', function () { rgMarcar('noaplica', true, selDe.map(function (g) { return g.k; })); }); a.appendChild(bn);
     }
     if (tipo === 'reportadas' || tipo === 'cerradas') {
@@ -704,10 +703,11 @@ function rgGrupo(titulo, nota, lista, tipo) {
     }
     t.appendChild(a);
   }
-  // Devoluciones (2026-12-16): sin Destino, Contenido, Valor declarado ni Seguimiento; al final tres casillas por guía.
+  // 2026-12-16: Devoluciones sin Destino, Contenido, Valor declarado ni Seguimiento; Generadas sin Destino, Valor declarado ni Seguimiento.
+  // Al final, tres casillas por guía.
   var cab = (tipo !== 'plazo' ? [''] : []).concat(dev
     ? ['Guía', 'Transportadora', 'Último estado', 'Desde', 'Horas', 'Remisión', 'Marcar como reportada', 'Llegó a bodega', 'No aplica']
-    : ['Guía', 'Transportadora', 'Destino', 'Estado', 'Creada', 'Horas', 'Remisión / relación', 'Contenido', 'Valor declarado', 'Seguimiento']);
+    : ['Guía', 'Transportadora', 'Estado', 'Creada', 'Horas', 'Remisión / relación', 'Contenido', 'Marcar como reportada', 'Sin stock', 'No aplica']);
   var caja = el('div', 'tabla'), tb = el('table'), th = el('thead'), fr = el('tr');
   cab.forEach(function (x, i) {
     var celda = el('th', x === 'Horas' || x === 'Valor declarado' ? 'num' : null);
@@ -730,20 +730,12 @@ function rgGrupo(titulo, nota, lista, tipo) {
     var tdG = el('td'); tdG.appendChild(el('div', null, g.guia || 'sin número')); tdG.appendChild(el('div', 'nota', g.num + (g.guiaDevolucion ? ' · devolución ' + g.guiaDevolucion : '')));
     tr.appendChild(tdG);
     tr.appendChild(el('td', null, g.tr));
-    if (!dev) tr.appendChild(el('td', null, g.ciudad || '—'));
     var tdE = el('td', g.nuevo ? 'rg-nuevo' : null, (g.nuevo ? '⚠️ ' : '') + (g.estado || '—')); tr.appendChild(tdE);
     tr.appendChild(el('td', null, rgFecha(g.desde)));
     tr.appendChild(el('td', 'num', rgHoras(g.horas)));
     tr.appendChild(el('td', null, (g.remision || '—') + (g.relacion ? ' · ' + g.relacion : '')));
-    if (dev) { rgCasillas(tr, g, m); cu.appendChild(tr); return; }
-    tr.appendChild(el('td', null, g.contenido || '—'));
-    tr.appendChild(el('td', 'num', '$' + n(g.declarado)));
-    var tdS = el('td');
-    if (m.pqr) tdS.appendChild(el('span', 'rg-marca', 'PQR ' + (m.pqr.n || 's/n') + ' · ' + m.pqr.p + ' ' + rgFecha(new Date(new Date(m.pqr.f).getTime() - 5 * 3600e3).toISOString().replace('T', ' ')).replace(/ \d\d:\d\d$/, '')));
-    if (m.llego) tdS.appendChild(el('span', 'rg-marca', 'Llegó · ' + m.llego.p));
-    if (m.noaplica) tdS.appendChild(el('span', 'rg-marca', 'No aplica · ' + m.noaplica.p));
-    if (!m.pqr && !m.llego && !m.noaplica) tdS.textContent = '—';
-    tr.appendChild(tdS);
+    if (!dev) tr.appendChild(el('td', null, g.contenido || '—'));
+    rgCasillas(tr, g, m);
     cu.appendChild(tr);
   });
   tb.appendChild(cu); caja.appendChild(tb); t.appendChild(caja);

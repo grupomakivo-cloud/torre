@@ -2738,7 +2738,7 @@ function pintarCreacionGuias() {
   // Lo que no se pudo
   var tp = tarjeta('Lo que no se pudo completar');
   var filasNo = [];
-  noConv.forEach(function (z) { filasNo.push([z.p.nombre, z.f.orden, z.f.ciudad || '—', 'No se convirtió a remisión', z.f.motivo]); });
+  noConv.forEach(function (z) { var rs = /^Remisión sin guía: /.test(z.f.motivo || ''); filasNo.push([z.p.nombre, z.f.orden, z.f.ciudad || '—', rs ? 'Remisión sin guía' : 'No se convirtió a remisión', rs ? z.f.motivo.replace(/^Remisión sin guía: /, '') : z.f.motivo]); });
   sinGuia.forEach(function (z) { filasNo.push([z.p.nombre, z.r.remision + ' (orden ' + z.r.orden + ')', z.r.ciudad || '—', 'Remisión sin guía', (z.r.intentos || []).join(' · ') || (cr ? 'RED LOGISTIC no la aceptó: hacerla a mano' : 'Ninguna transportadora del ranking la aceptó')]); });
   (x.relacionesFallas || []).forEach(function (f) { filasNo.push(['Relaciones', f.ruta, '—', n(f.guias) + ' guía(s) sin relación', f.motivo]); });
   (x.recoleccionesFallas || []).forEach(function (f) { filasNo.push(['Recolecciones', f.transportadora, '—', n(f.guias) + ' guía(s) sin recolección para el ' + fechaLarga(f.fecha), f.motivo]); });

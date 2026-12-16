@@ -2732,9 +2732,18 @@ function pintarCreacionGuias() {
   if (!cr) {
     k.appendChild(kpi(n((x.relaciones || []).length), 'Relaciones de despacho', n((x.relaciones || []).reduce(function (a, r) { return a + (r.documentos || 0); }, 0)) + ' documentos'));
     if (x.dexter) k.appendChild(kpi(n(x.dexter.length), 'A DEXTER (Valle)', 'Pedidos creados con PW'));
+    if (x.altoValor) k.appendChild(kpi(n(x.altoValor.length), 'Más de $400.000', 'Contraentrega: contactar al cliente'));
     k.appendChild(kpi(n((x.recolecciones || []).length), 'Recolecciones', n((x.recolecciones || []).reduce(function (a, r) { return a + (r.guias || 0); }, 0)) + ' guías'));
   }
   c.appendChild(k);
+  // Contraentrega de más de $400.000 (2026-12-16): no se generan; contactar al cliente
+  if (!cr && (x.altoValor || []).length) {
+    var ta = tarjeta('Contraentrega de más de $400.000: contactar al cliente (' + n(x.altoValor.length) + ')', 'Contraentrega o paga al recibir con más de $400.000 por cobrar: el agente no las convierte, no les hace guía ni las pasa a DEXTER. Siguen vigentes en Effi y salen aquí en cada corrida hasta que se gestionen a mano.');
+    ta.appendChild(tabla(['Tipo', 'Documento', 'Fecha', 'Cliente', 'Teléfono', 'Ciudad', 'Por cobrar'], x.altoValor.map(function (a) {
+      return [a.tipo, a.documento, a.fecha || '—', a.cliente || '—', a.telefono || '—', a.ciudad || '—', dineroCG(a.porCobrar || 0)];
+    }), [6]));
+    c.appendChild(ta);
+  }
   // Lo que no se pudo
   var tp = tarjeta('Lo que no se pudo completar');
   var filasNo = [];

@@ -2737,7 +2737,7 @@ function pintarCreacionGuias() {
   c.appendChild(el('h1', null, 'Creación de guía' + (cr ? ' · Costa Rica' : '')));
   if (cr) c.appendChild(el('div', 'sub', 'Convierte en remisión todas las órdenes de venta vigentes (Contado a 1 día, con el convenio de dropshipping de la orden) y les crea la guía RED LOGISTIC con recaudo. ' +
     'Si la guía falla, reintenta cada 5 minutos hasta 3 veces. No hay relación de despacho ni recolección: las hace el proveedor de dropshipping. Corre ' + (cg.programacion || '').replace(/\.$/, '') + '.'));
-  else c.appendChild(el('div', 'sub', 'Convierte en remisión las órdenes de venta vigentes con ADDI o Mercado pago en la observación (guía sin recaudo) y las de LucidBot fuera del Valle de Aburrá (Contado a 1 día, guía con recaudo). ' +
+  else c.appendChild(el('div', 'sub', 'Convierte en remisión las órdenes de venta vigentes con ADDI o Mercado pago en la observación (guía sin recaudo) y las de LucidBot e iComfly fuera del Valle de Aburrá (Contado a 1 día, guía con recaudo). ' +
     'La transportadora sale del Ranking de transportadoras; si falla por cobertura pasa a la siguiente y, si es otro error, reintenta cada 5 minutos hasta 3 veces. Después arma las relaciones de despacho en las rutas CR y programa las recolecciones (en la mañana para el mismo día; en la tarde para el siguiente día con recogida). Corre ' + (cg.programacion || '').replace(/\.$/, '') + '.'));
   var lista = (cg.corridas || []).slice().reverse();
   if (!lista.length) { c.appendChild(el('div', 'vacio', 'Todavía no hay corridas.')); return; }
@@ -2796,9 +2796,9 @@ function pintarCreacionGuias() {
     }), [3, 7, 8]));
     c.appendChild(t);
   });
-  // Valle de Aburrá -> DEXTER (2026-12-16): LucidBot y "paga al recibir" en Generada (DEXTER + Despachada en Effi) y Mercado pago (remisión sin guía + DEXTER)
+  // Valle de Aburrá -> DEXTER (2026-12-16): LucidBot, iComfly y "paga al recibir" en Generada (DEXTER + Despachada en Effi) y Mercado pago (remisión sin guía + DEXTER)
   if (!cr && (x.dexter || x.dexterFallas)) {
-    var td = tarjeta('Valle de Aburrá → DEXTER', 'LucidBot y "paga al recibir" en Generada: se crean en DEXTER (cliente con PW, usuario Agente) y la orden pasa a Despachada en Effi. Mercado pago: remisión sin guía y pedido en DEXTER con pago previo Mercado Pago (queda por aprobar).');
+    var td = tarjeta('Valle de Aburrá → DEXTER', 'LucidBot, iComfly y "paga al recibir" en Generada: se crean en DEXTER (cliente con PW, usuario Agente) y la orden pasa a Despachada en Effi. Mercado pago: remisión sin guía y pedido en DEXTER con pago previo Mercado Pago (queda por aprobar).');
     if ((x.dexter || []).length) td.appendChild(tabla(['Tipo', 'Orden', 'Remisión', 'Ciudad', 'Total', 'Pedido DEXTER', 'Effi'], x.dexter.map(function (d) {
       return [d.tipo, d.orden, d.remision || '—', d.ciudad || '—', dineroCG(d.total || 0), d.pedido, d.effi || '—'];
     }), [4]));

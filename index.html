@@ -637,15 +637,13 @@ function pintarReporteGuias() {
   c.appendChild(rgGrupo('Por reportar', 'Selecciona las guías, copia el mensaje para la asesora y, cuando te dé el número, márcalas como reportadas.', porReportar, 'reportar'));
   c.appendChild(rgGrupo('Reportadas a Effi', 'Ya tienen PQR. Salen solas cuando ' + (dev ? 'se crea la devolución de venta' : 'la guía se mueve') + '.', reportadas, 'reportadas'));
   c.appendChild(rgGrupo('En plazo', 'Todavía no cumplen ' + rg.criterios.horasPlazo + ' horas.', enPlazo, 'plazo'));
-  if (dev) {
-    if (cerradas.length) c.appendChild(rgGrupo('Marcadas como llegadas o que no aplican', 'Siguen sin devolución de venta en Effi, pero alguien las marcó.', cerradas, 'cerradas'));
-    return;
-  }
-  // 2026-12-18: en Generadas, un bloque para Sin stock y otro para No aplica. Si una guía tiene las dos marcas, va en No aplica.
+  // 2026-12-18: un bloque para la casilla del medio (Llegó a bodega o Sin stock) y otro para No aplica. Con las dos marcas, va en No aplica.
   var noAplican = cerradas.filter(function (g) { return marca(g).noaplica; });
-  var sinStock = cerradas.filter(function (g) { return !marca(g).noaplica; });
-  if (sinStock.length) c.appendChild(rgGrupo('Sin stock', 'Siguen sin moverse en Effi porque no hay stock.', sinStock, 'cerradas'));
-  if (noAplican.length) c.appendChild(rgGrupo('No aplican', 'Siguen sin moverse en Effi, pero alguien las marcó como que no aplican.', noAplican, 'cerradas'));
+  var delMedio = cerradas.filter(function (g) { return !marca(g).noaplica; });
+  if (delMedio.length) c.appendChild(dev
+    ? rgGrupo('Llegó a bodega', 'Ya están en la bodega, pero la remisión sigue sin devolución de venta en Effi. Salen solas cuando se crea.', delMedio, 'cerradas')
+    : rgGrupo('Sin stock', 'Siguen sin moverse en Effi porque no hay stock.', delMedio, 'cerradas'));
+  if (noAplican.length) c.appendChild(rgGrupo('No aplican', (dev ? 'Siguen sin devolución de venta en Effi' : 'Siguen sin moverse en Effi') + ', pero alguien las marcó como que no aplican.', noAplican, 'cerradas'));
 }
 // Fecha AAAA-MM-DD en hora de Bogotá (de un ISO de servidor, o de hoy).
 function rgDia(iso) { return new Date((iso ? new Date(iso).getTime() : Date.now()) - 5 * 3600e3).toISOString().slice(0, 10); }

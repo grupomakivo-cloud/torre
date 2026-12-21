@@ -2905,9 +2905,8 @@ function pintarCreacionGuias() {
 // usuario en colombia/pyg/REGLAS.md. Los insumos de ajustes de inventario los escribe el usuario aquí (guardarAjustePyG) y se
 // suman a Insumos y al resultado.
 var pg = null, pgAj = {}, pgMes = null, pgMod = 'pyg', pgAsesor = '';
-var PG_VENTAS = [['facebook', 'Facebook'], ['tiktok', 'TikTok'], ['google', 'Google'], ['marketing', 'Marketing'], ['fletesEffi', 'Fletes Effi'], ['domicilios', 'Domicilios'], ['domiciliosProveedor', 'Domicilios proveedor'], ['insumos', 'Insumos']];
+var PG_VENTAS = [['domicilios', 'Domicilios Meiko'], ['domiciliosProveedor', 'Domicilio proveedores'], ['fletesEffi', 'Fletes Effi'], ['insumos', 'Insumos'], ['facebook', 'Facebook Ads'], ['tiktok', 'TikTok Ads'], ['google', 'Google Ads'], ['marketing', 'Marketing']];
 var PG_ADMIN = [['nomina', 'Nómina'], ['seguridadSocial', 'Seguridad social'], ['comisiones', 'Comisiones'], ['suscripciones', 'Suscripciones'], ['salidas', 'Salidas'], ['bonificaciones', 'Bonificaciones y regalos'], ['consumibles', 'Consumibles'], ['arriendo', 'Arriendo'], ['servicios', 'Servicios'], ['deuda', 'Deuda']];
-var PG_NOOP = [['garantias', 'Garantías'], ['impuestos', 'Impuestos'], ['activos', 'Activos']];
 var MESES_PG = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 function mesPG(m) { return MESES_PG[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4); }
 function cargarPyG() {
@@ -2951,33 +2950,52 @@ function pintarPyG() {
   (M.avisos || []).forEach(function (a) { c.appendChild(el('div', 'alerta', a)); });
   (pgMod === 'pyg' ? pintarResultadoPG : pintarIndicadoresPG)(c, M);
 }
+// Mismo orden del Excel "P&G v2.0" del usuario (2026-12-20): ventas por canal, utilidad, costos operacionales, gastos
+// administrativos, provisión, gastos no operacionales y utilidad líquida.
+var RX_TILDES_PG = new RegExp('[' + String.fromCharCode(0x300) + '-' + String.fromCharCode(0x36f) + ']', 'g');
+function ajPG(mes, k) { return Number((pgAj[mes] || {})[k]) || 0; }
 function pintarResultadoPG(c, M) {
-  var V = M.ventas, G = M.gastos, aj = (pgAj[M.mes] || {}).insumosAjustes || 0;
-  var tVentas = G.ventas.total + aj, resultado = M.resultado - aj;
+  var V = M.ventas, G = M.gastos, cfg = pg.config || {}, cfgG = cfg.grupos || [];
+  var aj = ajPG(M.mes, 'insumosAjustes'), salida = ajPG(M.mes, 'salidaMercancia'), actX = ajPG(M.mes, 'activosExtra');
+  var tCostos = G.ventas.total + aj;
+  var provision = M.provision != null ? M.provision : (M.nominaModulo ? M.nominaModulo.provisionado : 0);
+  var sub1 = V.total.utilidad - tCostos, tAdm = G.admin.total, sub2 = sub1 - (tAdm + provision);
+  var tNoOp = G.noOperacionales.total + salida + actX, liquida = sub2 - tNoOp;
   var k = el('div', 'kpis');
-  k.appendChild(kpi(pesos(V.total.neto), 'Total neto de ventas', n(V.total.docs) + ' remisiones y facturas'));
-  k.appendChild(kpi(pesos(V.total.utilidad), 'Utilidad costo manual', 'Margen ' + pctPG(V.total.utilidad, V.total.neto)));
-  k.appendChild(kpi(pesos(tVentas + G.admin.total + G.noOperacionales.total), 'Gastos', 'Ventas, administración y no operacionales'));
-  var kr = kpi(pesos(resultado), 'Resultado del mes', pctPG(resultado, V.total.neto) + ' de las ventas'); kr.querySelector('.v').style.color = resultado < 0 ? 'var(--mal)' : 'var(--bien)'; k.appendChild(kr);
+  k.appendChild(kpi(pesos(V.total.neto), 'Total ventas', n(V.total.docs) + ' remisiones y facturas'));
+  k.appendChild(kpi(pesos(V.total.utilidad), 'Utilidad', 'Margen ' + pctPG(V.total.utilidad, V.total.neto)));
+  k.appendChild(kpi(pesos(V.total.utilidad ? (tAdm + provision) / V.total.utilidad * V.total.neto : 0), 'Punto de equilibrio', 'Ventas necesarias para cubrir administración y provisión'));
+  var kr = kpi(pesos(liquida), 'Utilidad líquida', pctPG(liquida, V.total.neto) + ' de las ventas'); kr.querySelector('.v').style.color = liquida < 0 ? 'var(--mal)' : 'var(--bien)'; k.appendChild(kr);
   c.appendChild(k);
-  // Ventas por centro de costos, con grupos y filtro de asesor.
-  var tv = tarjeta('Ventas por centro de costos', 'Remisiones y facturas de venta vigentes, sin las devueltas completas; a las devoluciones parciales se les resta lo devuelto y su costo. Total neto sin IVA.');
-  var filas = [], cfgG = (pg.config || {}).grupos || [];
-  cfgG.forEach(function (g) {
+  // 1. Ventas por canal (centros de costos), en el orden del Excel.
+  var tv = tarjeta('Ventas por canal', 'Remisiones y facturas de venta vigentes, sin las devueltas completas; a las devoluciones parciales se les resta lo devuelto y su costo. Total neto sin IVA. Utilidad = venta − costo manual.');
+  var filas = [], usados = {};
+  var filaC = function (nombre, x, sub) { var f = [nombre, n(x.docs), pesos(x.neto), pesos(x.costo), pesos(x.utilidad), pctPG(x.utilidad, x.neto)]; return sub ? { sub: true, c: f } : f; };
+  var normPG = function (s) { return String(s || '').normalize('NFD').replace(RX_TILDES_PG, '').trim().toLowerCase(); };
+  var pintarGrupo = function (g) {
     var cs = V.centros.filter(function (x) { return x.grupo === g.id; });
+    cs.forEach(function (x) { usados[x.centro] = 1; });
     var A = g.filtroAsesor && pgAsesor ? ((V.porAsesor[g.id] || []).filter(function (a) { return a.asesor === pgAsesor; })[0]) : null;
     if (g.filtroAsesor && pgAsesor) {
       var tot = A || { docs: 0, neto: 0, costo: 0, utilidad: 0, porCentro: {} };
       filas.push({ total: true, c: [g.nombre + ' · ' + pgAsesor, n(tot.docs), pesos(tot.neto), pesos(tot.costo), pesos(tot.utilidad), pctPG(tot.utilidad, tot.neto)] });
-      Object.keys(tot.porCentro || {}).forEach(function (cn) { var x = tot.porCentro[cn]; filas.push({ sub: true, c: [cn, n(x.docs), pesos(x.neto), pesos(x.costo), pesos(x.utilidad), pctPG(x.utilidad, x.neto)] }); });
+      Object.keys(tot.porCentro || {}).forEach(function (cn) { filas.push(filaC(cn, tot.porCentro[cn], true)); });
     } else {
       var t = cs.reduce(function (a, x) { return { docs: a.docs + x.docs, neto: a.neto + x.neto, costo: a.costo + x.costo }; }, { docs: 0, neto: 0, costo: 0 });
-      filas.push({ total: true, c: [g.nombre, n(t.docs), pesos(t.neto), pesos(t.costo), pesos(t.neto - t.costo), pctPG(t.neto - t.costo, t.neto)] });
-      cs.forEach(function (x) { filas.push({ sub: true, c: [x.centro, n(x.docs), pesos(x.neto), pesos(x.costo), pesos(x.utilidad), pctPG(x.utilidad, x.neto)] }); });
+      t.utilidad = t.neto - t.costo;
+      filas.push({ total: true, c: [g.nombre, n(t.docs), pesos(t.neto), pesos(t.costo), pesos(t.utilidad), pctPG(t.utilidad, t.neto)] });
+      cs.forEach(function (x) { filas.push(filaC(x.centro, x, true)); });
     }
+  };
+  var orden = cfg.ordenCanales || cfgG.map(function (g) { return g.id; });
+  orden.forEach(function (o) {
+    var g = cfgG.filter(function (x) { return x.id === o; })[0];
+    if (g) { pintarGrupo(g); return; }
+    V.centros.filter(function (x) { return !x.grupo && normPG(x.centro) === normPG(o); }).forEach(function (x) { usados[x.centro] = 1; filas.push(filaC(x.centro, x)); });
   });
-  V.centros.filter(function (x) { return !x.grupo; }).forEach(function (x) { filas.push([x.centro, n(x.docs), pesos(x.neto), pesos(x.costo), pesos(x.utilidad), pctPG(x.utilidad, x.neto)]); });
-  filas.push({ total: true, c: ['Total', n(V.total.docs), pesos(V.total.neto), pesos(V.total.costo), pesos(V.total.utilidad), pctPG(V.total.utilidad, V.total.neto)] });
+  cfgG.forEach(function (g) { if (orden.indexOf(g.id) < 0) pintarGrupo(g); });
+  V.centros.filter(function (x) { return !usados[x.centro]; }).forEach(function (x) { filas.push(filaC(x.centro, x)); });
+  filas.push({ total: true, c: ['Total ventas · Utilidad', n(V.total.docs), pesos(V.total.neto), pesos(V.total.costo), pesos(V.total.utilidad), pctPG(V.total.utilidad, V.total.neto)] });
   var gA = cfgG.filter(function (g) { return g.filtroAsesor; })[0];
   if (gA) {
     var fs = el('div', 'cartera-filtros'); fs.appendChild(el('span', 'nota', 'Asesor (' + gA.nombre + '): '));
@@ -2986,59 +3004,80 @@ function pintarResultadoPG(c, M) {
     sa.addEventListener('change', function () { pgAsesor = sa.value; pintarPyG(); });
     fs.appendChild(sa); tv.appendChild(fs);
   }
-  tv.appendChild(tablaPG(['Centro de costos', 'Docs', 'Total neto', 'Costo manual', 'Utilidad costo manual', 'Margen'], filas, [1, 2, 3, 4, 5]));
+  tv.appendChild(tablaPG(['Canal', 'Docs', 'Venta', 'Costo manual', 'Utilidad', 'Margen'], filas, [1, 2, 3, 4, 5]));
   if (pgAsesor) tv.appendChild(el('div', 'nota', 'Con el filtro de asesor, el total de abajo sigue siendo el de todo el mes.'));
   if ((V.parciales || []).length) tv.appendChild(el('div', 'nota', 'Devoluciones parciales restadas: ' + V.parciales.map(function (p) { return p.doc + ' (' + p.centro + ', devuelto ' + pesos(p.devuelto) + ', costo ' + pesos(p.costoDevuelto) + ')'; }).join(' · ') + '.'));
   c.appendChild(tv);
-  // Gastos.
-  var t1 = tarjeta('Gastos operacionales de ventas', 'Comprobantes de egreso vigentes del mes. Facebook = lo pagado (recargas). Las garantías van a gastos no operacionales.');
-  var f1 = PG_VENTAS.map(function (x) { return [x[1], pesos(G.ventas.conceptos[x[0]] + (x[0] === 'insumos' ? aj : 0))]; });
-  f1.push(['Resto de gastos operacionales de ventas', pesos(G.ventas.resto)]);
-  f1.push({ total: true, c: ['Total gastos operacionales de ventas', pesos(tVentas)] });
+  // 2. Costos operacionales.
+  var t1 = tarjeta('Costos operacionales', 'Comprobantes de egreso vigentes del mes (gastos operacionales de ventas). Facebook Ads = lo pagado (recargas). Las garantías van a gastos no operacionales.');
+  var f1 = PG_VENTAS.map(function (x) { return [x[1] + (x[0] === 'insumos' && aj ? ' (incluye ' + pesos(aj) + ' de ajustes)' : ''), pesos(G.ventas.conceptos[x[0]] + (x[0] === 'insumos' ? aj : 0))]; });
+  f1.push(['Gastos OPV', pesos(G.ventas.resto)]);
+  f1.push({ total: true, c: ['Total costos operacionales (' + pctPG(tCostos, V.total.utilidad) + ' de la utilidad)', pesos(tCostos)] });
+  f1.push({ total: true, c: ['Subtotal (utilidad − costos operacionales)', pesos(sub1)] });
   t1.appendChild(tablaPG(['Concepto', 'Valor'], f1, [1]));
-  // Insumos por ajustes de inventario (manual).
-  var fa = el('div', 'cartera-filtros'); fa.style.marginTop = '10px';
-  fa.appendChild(el('span', 'nota', 'Insumos de ajustes de inventario (a mano): '));
-  var inp = el('input'); inp.type = 'number'; inp.min = '0'; inp.placeholder = 'Valor en pesos'; inp.value = aj || ''; inp.style.maxWidth = '180px';
-  var bg = el('button', null, 'Guardar'); fa.appendChild(inp); fa.appendChild(bg);
-  if (aj) fa.appendChild(el('span', 'nota', 'Sumado a Insumos: ' + pesos(aj) + ((pgAj[M.mes] || {}).p ? ' (' + pgAj[M.mes].p + ')' : '')));
-  bg.addEventListener('click', function () {
-    bg.disabled = true;
-    llamar('guardarAjustePyG', { mes: M.mes, insumosAjustes: inp.value || 0 }).then(function (r) { pgAj = r || {}; pintarPyG(); })
-      .catch(function (e) { bg.disabled = false; t1.appendChild(el('div', 'alerta', 'No se guardó: ' + (e && e.message ? e.message : e))); });
-  });
-  t1.appendChild(fa);
-  t1.appendChild(detallePG('Ver el resto de gastos operacionales de ventas', G.ventas.detalleResto || []));
+  var TF = cfg.topeFacebook;
+  if (TF) {
+    var baseF = V.centros.filter(function (x) { return TF.grupos.indexOf(x.grupo) >= 0; }).reduce(function (a, x) { return a + x.neto; }, 0), tope = Math.round(baseF * TF.pct / 100), fb = G.ventas.conceptos.facebook || 0;
+    t1.appendChild(el('div', fb > tope ? 'alerta' : 'nota', 'Tope de Facebook Ads: ' + TF.pct + ' % de las ventas de ' + cfgG.filter(function (g) { return TF.grupos.indexOf(g.id) >= 0; }).map(function (g) { return g.nombre; }).join(' + ') + ' = ' + pesos(tope) + '. Gastado: ' + pesos(fb) + ' (' + pctPG(fb, baseF) + ')' + (fb > tope ? ', por encima del tope.' : ', dentro del tope.')));
+  }
+  t1.appendChild(detallePG('Ver los gastos OPV', G.ventas.detalleResto || []));
   c.appendChild(t1);
-  var t2 = tarjeta('Gastos operacionales de administración', 'Nómina = concepto NOMINA de los egresos (' + pesos(G.admin.conceptos.nominaEgresos || 0) + ') + total pagado del periodo en el módulo de nómina (' + (M.nominaModulo ? pesos(M.nominaModulo.totalPagado) : 'sin dato') + '). Los pagos de nómina de los egresos no se suman (' + pesos(M.pagosNominaEgresos || 0) + ').');
+  // 3. Gastos administrativos y provisión.
+  var t2 = tarjeta('Gastos administrativos', 'Nómina = concepto NOMINA de los egresos (' + pesos(G.admin.conceptos.nominaEgresos || 0) + ') + total pagado del periodo en el módulo de nómina (' + (M.nominaModulo ? pesos(M.nominaModulo.totalPagado) : 'sin dato') + '). Los pagos de nómina de los egresos no se suman (' + pesos(M.pagosNominaEgresos || 0) + '). Provisión = lo provisionado en el módulo de nómina de Effi.');
   var f2 = PG_ADMIN.map(function (x) { return [x[1], pesos(G.admin.conceptos[x[0]])]; });
-  f2.push(['Resto de gastos operacionales de administración', pesos(G.admin.resto)]);
-  f2.push({ total: true, c: ['Total gastos operacionales de administración', pesos(G.admin.total)] });
+  f2.push(['Gastos OPA', pesos(G.admin.resto)]);
+  f2.push({ total: true, c: ['Total gastos administrativos', pesos(tAdm)] });
+  f2.push(['Provisión', pesos(provision)]);
+  f2.push({ total: true, c: ['Subtotal (' + pctPG(tAdm + provision, V.total.utilidad) + ' de la utilidad en administración y provisión)', pesos(sub2)] });
   t2.appendChild(tablaPG(['Concepto', 'Valor'], f2, [1]));
-  if (M.nominaModulo) t2.appendChild(el('div', 'nota', 'Nómina del módulo: devengado ' + pesos(M.nominaModulo.devengado) + ', deducciones ' + pesos(M.nominaModulo.deducido) + ', provisiones ' + pesos(M.nominaModulo.provisionado) + ' (no se pagan aún), costo laboral ' + pesos(M.nominaModulo.costoLaboral) + '; ' + n(M.nominaModulo.nominas) + ' liquidaciones de ' + n(M.nominaModulo.empleados) + ' empleados.'));
-  t2.appendChild(detallePG('Ver el resto de gastos operacionales de administración', G.admin.detalleResto || []));
+  if (M.nominaModulo) t2.appendChild(el('div', 'nota', 'Nómina del módulo: devengado ' + pesos(M.nominaModulo.devengado) + ', deducciones ' + pesos(M.nominaModulo.deducido) + ', provisiones ' + pesos(M.nominaModulo.provisionado) + ', costo laboral ' + pesos(M.nominaModulo.costoLaboral) + '; ' + n(M.nominaModulo.nominas) + ' liquidaciones de ' + n(M.nominaModulo.empleados) + ' empleados.'));
+  t2.appendChild(detallePG('Ver los gastos OPA', G.admin.detalleResto || []));
   c.appendChild(t2);
-  var t3 = tarjeta('Gastos no operacionales', null);
-  var f3 = PG_NOOP.map(function (x) { return [x[1], pesos(G.noOperacionales.conceptos[x[0]])]; });
-  if (G.noOperacionales.resto) f3.push(['Resto de gastos no operacionales', pesos(G.noOperacionales.resto)]);
-  f3.push({ total: true, c: ['Total gastos no operacionales', pesos(G.noOperacionales.total)] });
+  // 4. Gastos no operacionales.
+  var t3 = tarjeta('Gastos no operacionales', 'Salida de mercancía sale de los ajustes de inventario (la API de Effi no los trae): se escribe a mano abajo.');
+  var cN = G.noOperacionales.conceptos;
+  var f3 = [['Garantías', pesos(cN.garantias || 0)], ['Impuestos', pesos(cN.impuestos || 0)], ['Salida de mercancía (a mano)', pesos(salida)],
+    ['Activos' + (actX ? ' (incluye ' + pesos(actX) + ' a mano)' : ''), pesos((cN.activos || 0) + actX)], ['Otros', pesos(G.noOperacionales.resto)]];
+  f3.push({ total: true, c: ['Total gastos no operacionales', pesos(tNoOp)] });
   t3.appendChild(tablaPG(['Concepto', 'Valor'], f3, [1]));
   var mov = (G.noOperacionales.movidas || []).reduce(function (a, x) { return a + x.valor; }, 0);
   if (mov) t3.appendChild(el('div', 'nota', 'Incluye ' + pesos(mov) + ' de garantías que venían con otro tipo de egreso.'));
-  if (G.noOperacionales.resto) t3.appendChild(detallePG('Ver el resto de gastos no operacionales', G.noOperacionales.detalleResto || []));
+  if (G.noOperacionales.resto) t3.appendChild(detallePG('Ver los otros gastos no operacionales', G.noOperacionales.detalleResto || []));
   if ((M.excluidos || []).length) t3.appendChild(el('div', 'nota', 'No son gasto y quedan fuera: ' + M.excluidos.map(function (x) { return x.egreso + ' ' + x.observacion + ' ' + pesos(x.valor); }).join(' · ') + '.'));
   if ((M.sinTipo || []).length) t3.appendChild(el('div', 'alerta', 'Hay ' + M.sinTipo.length + ' líneas de egreso sin tipo de egreso (no entraron a ninguna sección): ' + M.sinTipo.map(function (x) { return x.egreso + ' ' + x.concepto + ' ' + pesos(x.valor); }).join(' · ')));
   c.appendChild(t3);
-  var tr = tarjeta('Resultado del mes', null);
-  tr.appendChild(tablaPG(['', 'Valor'], [['Total neto de ventas', pesos(V.total.neto)], ['− Costo manual', pesos(-V.total.costo)], { total: true, c: ['Utilidad costo manual', pesos(V.total.utilidad)] },
-    ['− Gastos operacionales de ventas', pesos(-tVentas)], ['− Gastos operacionales de administración', pesos(-G.admin.total)], ['− Gastos no operacionales', pesos(-G.noOperacionales.total)],
-    { total: true, c: ['Resultado del mes', pesos(resultado)] }], [1]));
+  // 5. Utilidad líquida.
+  var tr = tarjeta('Utilidad líquida', null);
+  tr.appendChild(tablaPG(['', 'Valor'], [['Total ventas', pesos(V.total.neto)], ['− Costo manual', pesos(-V.total.costo)], { total: true, c: ['Utilidad', pesos(V.total.utilidad)] },
+    ['− Costos operacionales', pesos(-tCostos)], { total: true, c: ['Subtotal', pesos(sub1)] }, ['− Gastos administrativos', pesos(-tAdm)], ['− Provisión', pesos(-provision)], { total: true, c: ['Subtotal', pesos(sub2)] },
+    ['− Gastos no operacionales', pesos(-tNoOp)], { total: true, c: ['Utilidad líquida (' + pctPG(liquida, V.total.neto) + ')', pesos(liquida)] }], [1]));
   c.appendChild(tr);
+  // Valores a mano del mes.
+  var tm = tarjeta('Valores a mano del mes', 'Lo que la API de Effi no trae. Se guarda por mes y se suma donde corresponde.');
+  var campos = [['insumosAjustes', 'Insumos de ajustes de inventario (se suma a Insumos)'], ['salidaMercancia', 'Salida de mercancía (ajustes de inventario)'], ['activosExtra', 'Activos comprados fuera de los egresos'], ['mercadoFlex', 'Domicilios pagos por Mercado Flex (ML Simple + ML SAS; informativo)']];
+  var inps = {};
+  campos.forEach(function (x) {
+    var fa = el('div', 'cartera-filtros'); fa.style.marginTop = '6px';
+    fa.appendChild(el('span', 'nota', x[1] + ': '));
+    var inp = el('input'); inp.type = 'number'; inp.min = '0'; inp.placeholder = 'Valor en pesos'; inp.value = ajPG(M.mes, x[0]) || ''; inp.style.maxWidth = '180px';
+    inps[x[0]] = inp; fa.appendChild(inp); tm.appendChild(fa);
+  });
+  var bg = el('button', null, 'Guardar'); bg.style.marginTop = '10px'; tm.appendChild(bg);
+  if ((pgAj[M.mes] || {}).p) tm.appendChild(el('span', 'nota', ' Último cambio: ' + pgAj[M.mes].p + '.'));
+  bg.addEventListener('click', function () {
+    bg.disabled = true;
+    var a = { mes: M.mes }; campos.forEach(function (x) { a[x[0]] = inps[x[0]].value || 0; });
+    llamar('guardarAjustePyG', a).then(function (r) { pgAj = r || {}; pintarPyG(); })
+      .catch(function (e) { bg.disabled = false; tm.appendChild(el('div', 'alerta', 'No se guardó: ' + (e && e.message ? e.message : e))); });
+  });
+  c.appendChild(tm);
 }
 function pintarIndicadoresPG(c, M) {
   var D = M.despachados, C = M.cobrados, P = M.compras;
   var k = el('div', 'kpis');
   k.appendChild(kpi(n(D.total), 'Artículos despachados', n(D.remisiones.und) + ' en remisiones · ' + n(D.facturas.und) + ' en facturas'));
+  var paq = D.paquetes != null ? D.paquetes : (M.ventas.control ? M.ventas.control.remisiones + M.ventas.control.facturas : null);
+  if (paq != null) k.appendChild(kpi(n(paq), 'Paquetes despachados', 'Remisiones + facturas vigentes del mes, sin las devueltas completas'));
   k.appendChild(kpi(pesos(C.fletes.total), 'Fletes Effi cobrados', 'Pagados ' + pesos(C.fletesPagados) + ' · cubre ' + pctPG(C.fletes.total, C.fletesPagados)));
   k.appendChild(kpi(pesos(C.domicilios.total), 'Domicilios cobrados', 'Pagados ' + pesos(C.domiciliosPagados) + ' · cubre ' + pctPG(C.domicilios.total, C.domiciliosPagados)));
   k.appendChild(kpi(pesos(P.total), 'Compras del mes', n(P.facturas) + ' facturas de compra'));
@@ -3051,13 +3090,15 @@ function pintarIndicadoresPG(c, M) {
   t2.appendChild(tabla(['', 'En remisiones', 'En facturas', 'Cobrado', 'Pagado', 'Cubre'], [
     ['Fletes Effi', pesos(C.fletes.remisiones), pesos(C.fletes.facturas), pesos(C.fletes.total), pesos(C.fletesPagados), pctPG(C.fletes.total, C.fletesPagados)],
     ['Domicilios', pesos(C.domicilios.remisiones), pesos(C.domicilios.facturas), pesos(C.domicilios.total), pesos(C.domiciliosPagados), pctPG(C.domicilios.total, C.domiciliosPagados)]], [1, 2, 3, 4, 5]));
+  var flex = ajPG(M.mes, 'mercadoFlex');
+  t2.appendChild(el('div', 'nota', 'Domicilios pagos por Mercado Flex (ML Simple + ML SAS, a mano en la pestaña P&G): ' + (flex ? pesos(flex) + '. Domicilios cobrados + Flex cubren ' + pctPG(C.domicilios.total + flex, C.domiciliosPagados) + ' de lo pagado.' : 'sin dato.')));
   c.appendChild(t2);
   var t3 = tarjeta('Flujo de compras', 'Facturas de compra vigentes del mes y abonos a proveedores de los egresos del mes. No es gasto: el costo de lo vendido ya va en el costo manual.');
   var fp = Object.keys(P.porForma || {}).sort(function (a, b) { return P.porForma[b] - P.porForma[a]; });
   t3.appendChild(tablaPG(['', 'Valor'], [{ total: true, c: ['Total comprado', pesos(P.total)] }, ['Pagado de contado', pesos(P.contado)], ['A crédito', pesos(P.credito)]]
     .concat(fp.filter(function (x) { return x !== 'Contado'; }).map(function (x) { return { sub: true, c: [x, pesos(P.porForma[x])] }; }))
     .concat([{ total: true, c: ['Abonos a proveedores en el mes', pesos(P.abonos.total)] }, { sub: true, c: ['A facturas del mes', pesos(P.abonos.aFacturasDelMes)] }, { sub: true, c: ['A facturas de meses anteriores', pesos(P.abonos.aAnteriores)] },
-      ['Pendiente de pago de las compras del mes (a la última corrida)', pesos(P.pendienteHoy)]]), [1]));
+      ['Pendiente de pago de las compras del mes (a la última corrida)', pesos(P.pendienteHoy)], { total: true, c: ['Deuda del mes (comprado − contado − abonos)', pesos(P.total - P.contado - P.abonos.total)] }]), [1]));
   c.appendChild(t3);
 }
 function pintarHoyPG(c) {

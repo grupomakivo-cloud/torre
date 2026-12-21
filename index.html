@@ -1053,7 +1053,7 @@ function pintarRadar(idx) {
   c.appendChild(a);
   if (radar.historico) {
     var hi = radar.historico;
-    var ht = tarjeta('Histórico verificado por anuncio (' + fechaLarga(hi.desde) + ' a ' + fechaLarga(hi.hasta) + ')', hi.metodo + ': ' + n(hi.total.ventas) + ' ventas (burbuja ' + n(hi.total.ventas_por_producto.burbuja) + ', vinipel ' + n(hi.total.ventas_por_producto.vinipel) + ', ambos ' + n(hi.total.ventas_por_producto.ambos) + ') y ' + n(hi.total.probables) + ' probables.');
+    var ht = tarjeta((hi.titulo || 'Histórico verificado por anuncio') + ' (' + fechaLarga(hi.desde) + ' a ' + fechaLarga(hi.hasta) + ')', hi.metodo + ': ' + n(hi.total.ventas) + ' ventas (burbuja ' + n(hi.total.ventas_por_producto.burbuja) + ', vinipel ' + n(hi.total.ventas_por_producto.vinipel) + ', ambos ' + n(hi.total.ventas_por_producto.ambos) + ') y ' + n(hi.total.probables) + ' probables.');
     if (hi.atribucion === 'ultimo_clic') ht.appendChild(el('div', 'nota', notaAtr));
     ht.appendChild(tabla(['Anuncio', 'Símbolo', 'Conversaciones', 'Ventas', 'Conversión', 'Asistidas', 'Probables', 'Burbuja', 'Vinipel', 'Ambos'], hi.anuncios.map(function (x) { return [x.anuncio, x.simbolo, n(x.conversaciones), n(x.ventas), pct1(x.ventas, x.conversaciones), x.asistidas == null ? '—' : n(x.asistidas), n(x.probables), n(x.ventas_burbuja), n(x.ventas_vinipel), n(x.ventas_ambos)]; }), [2, 3, 4, 5, 6, 7, 8, 9]));
     c.appendChild(ht);

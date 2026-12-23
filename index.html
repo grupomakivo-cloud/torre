@@ -129,6 +129,8 @@ window.google = { script: { get run() { return (function hacer(ok, mal) {
   .cartera-texto { width:100%; margin-top:8px; padding:7px 9px; font:inherit; font-size:13px; border:1px solid var(--borde); border-radius:8px; resize:vertical; }
   .cartera-guardar { margin-top:6px; padding:7px 14px; font:inherit; font-weight:600; background:var(--azul); color:#fff; border:0; border-radius:7px; cursor:pointer; }
   .cartera-guardar:disabled { opacity:.6; cursor:default; }
+  .rg-buscar { margin:0 0 14px; }
+  .rg-buscar input { width:100%; max-width:460px; box-sizing:border-box; padding:9px 12px; font:inherit; border:1px solid var(--borde); border-radius:8px; background:var(--superficie); color:inherit; }
   .rg-acciones { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:0 0 10px; }
   .rg-acciones button { padding:6px 12px; font:inherit; font-size:13px; font-weight:600; border:1px solid var(--borde); background:var(--superficie); border-radius:7px; cursor:pointer; }
   .rg-acciones button.principal { background:var(--azul); color:#fff; border-color:var(--azul); }
@@ -633,7 +635,7 @@ function pintarActualizaStock() {
 // Devoluciones: guías que la transportadora marcó como devueltas y que, 12 horas corridas después de su último estado, siguen sin
 // devolución de venta en su remisión. Generadas: guías que 12 horas corridas después de creadas no han salido de "Generada".
 // Se reportan a la asesora logística de Effi para que cree la PQR. Dany y Mabel marcan el seguimiento de cada guía.
-var rg = null, rgMod = 'dev', rgSel = {}, rgOcupado = false;
+var rg = null, rgMod = 'dev', rgSel = {}, rgOcupado = false, rgQ = '';
 var RG_LISTA = { dev: 'devoluciones', gen: 'generadas' };
 function cargarReporteGuias() {
   llamar('obtenerReporteGuias').then(function (r) { rg = r; pintarReporteGuias(); })
@@ -681,6 +683,12 @@ function rgCopiarViejo(texto) {
   var a = document.createElement('textarea'); a.value = texto; a.style.position = 'fixed'; a.style.opacity = '0';
   document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (e) {} document.body.removeChild(a);
 }
+// Buscador (2026-12-23): número de guía, guía de devolución, número interno (PPAL-…), remisión, relación o transportadora.
+function rgCoincide(g, q) {
+  var t = [g.guia, g.guiaDevolucion, g.num, g.remision, g.relacion, g.tr].join(' ').toLowerCase();
+  q = q.trim().toLowerCase();
+  return t.indexOf(q) !== -1 || (/^[\d\s]+$/.test(q) && t.indexOf(q.replace(/\s+/g, '')) !== -1);
+}
 function pintarReporteGuias() {
   var c = document.getElementById('contenidoReporteGuias');
   c.innerHTML = '';
@@ -714,9 +722,35 @@ function pintarReporteGuias() {
   k.appendChild(kpi(n(reportadas.length), 'Reportadas a Effi', 'con PQR, esperando'));
   k.appendChild(kpi(n(enPlazo.length), 'En plazo', 'todavía no se reportan'));
   c.appendChild(k);
-  c.appendChild(rgGrupo('Por reportar', 'Selecciona las guías, copia el mensaje para la asesora y, cuando te dé el número, márcalas como reportadas.', porReportar, 'reportar'));
-  c.appendChild(rgGrupo('Reportadas a Effi', 'Ya tienen PQR. Salen solas cuando ' + (dev ? 'se crea la devolución de venta' : 'la guía se mueve') + '.', reportadas, 'reportadas'));
-  c.appendChild(rgGrupo('En plazo', 'Todavía no cumplen ' + rg.criterios.horasPlazo + ' horas.', enPlazo, 'plazo'));
+  var cb = el('div', 'rg-buscar'), q = el('input');
+  q.type = 'search'; q.id = 'rgQ'; q.placeholder = 'Buscar por número de guía, remisión o transportadora…'; q.value = rgQ;
+  q.setAttribute('aria-label', 'Buscar una guía');
+  cb.appendChild(q); c.appendChild(cb);
+  // Al escribir solo se repintan los grupos: el cursor se queda en el buscador.
+  var caja = el('div'); caja.id = 'rgGrupos'; c.appendChild(caja);
+  q.addEventListener('input', function () { rgQ = q.value; rgPintarGrupos(caja, porReportar, reportadas, enPlazo, cerradas); });
+  rgPintarGrupos(caja, porReportar, reportadas, enPlazo, cerradas);
+}
+function rgPintarGrupos(c, porReportar, reportadas, enPlazo, cerradas) {
+  c.innerHTML = '';
+  var dev = rgMod === 'dev', marca = function (g) { return g.m || {}; }, busca = rgQ.trim();
+  if (busca) {
+    var f = function (l) { return l.filter(function (g) { return rgCoincide(g, busca); }); };
+    porReportar = f(porReportar); reportadas = f(reportadas); enPlazo = f(enPlazo); cerradas = f(cerradas);
+    var total = porReportar.length + reportadas.length + enPlazo.length + cerradas.length;
+    var otras = (rg[RG_LISTA[dev ? 'gen' : 'dev']] || []).filter(function (g) { return rgCoincide(g, busca); }).length;
+    var otro = otras ? ' En ' + (dev ? 'Generadas' : 'Devoluciones') + ' hay ' + n(otras) + '.' : '';
+    c.appendChild(el('div', total ? 'nota' : 'alerta', total
+      ? n(total) + (total === 1 ? ' guía encontrada.' : ' guías encontradas.') + otro
+      : 'No está en ' + (dev ? 'Devoluciones' : 'Generadas') + ' con los datos del ' + rgFecha(rg.generadoEn) + '.' + (otro || (dev
+        ? ' Puede que su remisión ya tenga devolución de venta o que Effi todavía no la tenga en devolución.'
+        : ' Puede que la transportadora ya la haya movido.'))));
+    if (!total) return;
+  }
+  // Al buscar solo salen los grupos con resultados
+  if (!busca || porReportar.length) c.appendChild(rgGrupo('Por reportar', 'Selecciona las guías, copia el mensaje para la asesora y, cuando te dé el número, márcalas como reportadas.', porReportar, 'reportar'));
+  if (!busca || reportadas.length) c.appendChild(rgGrupo('Reportadas a Effi', 'Ya tienen PQR. Salen solas cuando ' + (dev ? 'se crea la devolución de venta' : 'la guía se mueve') + '.', reportadas, 'reportadas'));
+  if (!busca || enPlazo.length) c.appendChild(rgGrupo('En plazo', 'Todavía no cumplen ' + rg.criterios.horasPlazo + ' horas.', enPlazo, 'plazo'));
   // 2026-12-18: un bloque para la casilla del medio (Llegó a bodega o Sin stock) y otro para No aplica. Con las dos marcas, va en No aplica.
   var noAplican = cerradas.filter(function (g) { return marca(g).noaplica; });
   var delMedio = cerradas.filter(function (g) { return !marca(g).noaplica; });
@@ -762,7 +796,7 @@ function rgGrupo(titulo, nota, lista, tipo) {
   var selDe = lista.filter(function (g) { return rgSel[g.k]; });
   if (tipo !== 'plazo') {
     var a = el('div', 'rg-acciones');
-    var bc = el('button', 'principal', selDe.length ? 'Copiar para la asesora Effi (' + selDe.length + ')' : 'Copiar para la asesora Effi (todas)');
+    var bc = el('button', 'principal', selDe.length ? 'Copiar para la asesora Effi (' + selDe.length + ')' : 'Copiar para la asesora Effi (' + (rgQ.trim() ? n(lista.length) + (lista.length === 1 ? ' encontrada' : ' encontradas') : 'todas') + ')');
     bc.addEventListener('click', function () { rgCopiar(rgMensaje(selDe.length ? selDe : lista), bc); });
     a.appendChild(bc);
     if (tipo === 'reportar' || tipo === 'reportadas') {

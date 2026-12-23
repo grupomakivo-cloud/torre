@@ -129,6 +129,8 @@ window.google = { script: { get run() { return (function hacer(ok, mal) {
   .cartera-texto { width:100%; margin-top:8px; padding:7px 9px; font:inherit; font-size:13px; border:1px solid var(--borde); border-radius:8px; resize:vertical; }
   .cartera-guardar { margin-top:6px; padding:7px 14px; font:inherit; font-weight:600; background:var(--azul); color:#fff; border:0; border-radius:7px; cursor:pointer; }
   .cartera-guardar:disabled { opacity:.6; cursor:default; }
+  tr.rg-seguir td { background:#fff4e0; }
+  .rg-aviso { display:inline-block; margin-top:4px; padding:3px 9px; border-radius:999px; background:#b45309; color:#fff; font-size:12px; font-weight:700; white-space:nowrap; }
   .rg-buscar { margin:0 0 14px; }
   .rg-buscar input { width:100%; max-width:460px; box-sizing:border-box; padding:9px 12px; font:inherit; border:1px solid var(--borde); border-radius:8px; background:var(--superficie); color:inherit; }
   .rg-acciones { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:0 0 10px; }
@@ -715,11 +717,13 @@ function pintarReporteGuias() {
   var cerrada = function (g) { return !!(marca(g).llego || marca(g).sinstock || marca(g).noaplica); };
   var porReportar = todas.filter(function (g) { return g.vencida && !marca(g).pqr && !cerrada(g); });
   var reportadas = todas.filter(function (g) { return marca(g).pqr && !cerrada(g); });
+  var seguir = reportadas.filter(rgSeguir);
+  reportadas = seguir.concat(reportadas.filter(function (g) { return !rgSeguir(g); }));   // las de seguimiento van primero
   var enPlazo = todas.filter(function (g) { return !g.vencida && !marca(g).pqr && !cerrada(g); });
   var cerradas = todas.filter(cerrada);
   var k = el('div', 'kpis');
   k.appendChild(kpi(n(porReportar.length), 'Por reportar', 'pasaron ' + rg.criterios.horasPlazo + ' horas'));
-  k.appendChild(kpi(n(reportadas.length), 'Reportadas a Effi', 'con PQR, esperando'));
+  k.appendChild(kpi(n(reportadas.length), 'Reportadas a Effi', seguir.length ? '⏰ ' + n(seguir.length) + ' para hacer seguimiento' : 'con PQR, esperando'));
   k.appendChild(kpi(n(enPlazo.length), 'En plazo', 'todavía no se reportan'));
   c.appendChild(k);
   var cb = el('div', 'rg-buscar'), q = el('input');
@@ -749,7 +753,7 @@ function rgPintarGrupos(c, porReportar, reportadas, enPlazo, cerradas) {
   }
   // Al buscar solo salen los grupos con resultados
   if (!busca || porReportar.length) c.appendChild(rgGrupo('Por reportar', 'Selecciona las guías, copia el mensaje para la asesora y, cuando te dé el número, márcalas como reportadas.', porReportar, 'reportar'));
-  if (!busca || reportadas.length) c.appendChild(rgGrupo('Reportadas a Effi', 'Ya tienen PQR. Salen solas cuando ' + (dev ? 'se crea la devolución de venta' : 'la guía se mueve') + '.', reportadas, 'reportadas'));
+  if (!busca || reportadas.length) c.appendChild(rgGrupo('Reportadas a Effi', 'Ya tienen PQR. Salen solas cuando ' + (dev ? 'se crea la devolución de venta' : 'la guía se mueve') + '. Con ' + RG_DIAS_SEGUIMIENTO + ' días o más de reportadas salen primero, con ⏰, para hacerles seguimiento; si cambias la fecha del reporte, la cuenta vuelve a empezar.', reportadas, 'reportadas'));
   if (!busca || enPlazo.length) c.appendChild(rgGrupo('En plazo', 'Todavía no cumplen ' + rg.criterios.horasPlazo + ' horas.', enPlazo, 'plazo'));
   // 2026-12-18: un bloque para la casilla del medio (Llegó a bodega o Sin stock) y otro para No aplica. Con las dos marcas, va en No aplica.
   var noAplican = cerradas.filter(function (g) { return marca(g).noaplica; });
@@ -761,6 +765,15 @@ function rgPintarGrupos(c, porReportar, reportadas, enPlazo, cerradas) {
 }
 // Fecha AAAA-MM-DD en hora de Bogotá (de un ISO de servidor, o de hoy).
 function rgDia(iso) { return new Date((iso ? new Date(iso).getTime() : Date.now()) - 5 * 3600e3).toISOString().slice(0, 10); }
+// Seguimiento (2026-12-23): una guía reportada hace 15 días o más (días calendario desde la fecha del reporte) se resalta.
+// Si se cambia esa fecha, la cuenta vuelve a empezar.
+var RG_DIAS_SEGUIMIENTO = 15;
+function rgDiasReportada(g) {
+  var p = g.m && g.m.pqr;
+  if (!p) return -1;
+  return Math.round((Date.parse(rgDia()) - Date.parse(p.d || rgDia(p.f))) / 864e5);
+}
+function rgSeguir(g) { return rgDiasReportada(g) >= RG_DIAS_SEGUIMIENTO; }
 // Casillas por guía (Devoluciones y Generadas). "Marcar como reportada" abre la fecha del reporte y un campo para escribir (PQR o nota).
 function rgCasillas(tr, g, m) {
   var casilla = function (marcada, alCambiar) {
@@ -778,6 +791,10 @@ function rgCasillas(tr, g, m) {
     txt.addEventListener('change', guardar);
     tdR.appendChild(fe); tdR.appendChild(txt);
     tdR.appendChild(el('div', 'nota', 'Marcó ' + m.pqr.p));
+    if (rgSeguir(g) && !m.noaplica && !m[rgMod === 'dev' ? 'llego' : 'sinstock']) {
+      tr.className = 'rg-seguir';
+      tdR.appendChild(el('div', 'rg-aviso', '⏰ Hacer seguimiento · ' + n(rgDiasReportada(g)) + ' días'));
+    }
   }
   tr.appendChild(tdR);
   // La del medio: "Llegó a bodega" en Devoluciones, "Sin stock" en Generadas.

@@ -218,7 +218,10 @@ window.google = { script: { get run() { return (function hacer(ok, mal) {
   #ofAv button { background:none; border:0; padding:0; text-decoration:underline; font-weight:600; }
   .of-con { display:grid; grid-template-columns:340px minmax(0,1fr); flex:1; min-height:0; border-top:1px solid var(--l); margin-top:-1px; }
   #ofLis { border-right:1px solid var(--l); overflow:auto; scrollbar-color:#3a414d transparent; }
-  .of-gr { position:sticky; top:0; z-index:1; padding:8px 22px; background:var(--s); border-bottom:1px solid var(--l); font-size:12px; font-weight:600; color:var(--t2); }
+  .of-gr { position:sticky; top:0; z-index:1; padding:8px 22px; background:var(--s); border-bottom:1px solid var(--l); font-size:13px; font-weight:700; color:var(--t2); }
+  /* un color por departamento (2026-12-23, pedido del usuario); distintos de los de estado: verde, azul, amarillo y rojo */
+  .of-gr.log { color:#4fd3cf; background:#15282c; box-shadow:inset 4px 0 #4fd3cf; } .of-gr.fin { color:#c4d96a; background:#23291c; box-shadow:inset 4px 0 #c4d96a; }
+  .of-gr.ven { color:#f39acb; background:#2b202b; box-shadow:inset 4px 0 #f39acb; } .of-gr.inv { color:#bda4ff; background:#242234; box-shadow:inset 4px 0 #bda4ff; }
   #vistaOficina .of-it { display:flex; width:100%; justify-content:space-between; align-items:center; gap:8px; background:none; border:0; border-bottom:1px solid var(--l); padding:8px 14px 8px 22px; text-align:left; font-size:13.5px; }
   #vistaOficina .of-it:hover { background:var(--s); }
   #vistaOficina .of-it.on { background:#1c212a; box-shadow:inset 3px 0 var(--run); }
@@ -4148,7 +4151,7 @@ function elegir(a){sel=a;id('ofDet').scrollTop=0;refrescar(true);if(innerWidth<=
 function pintar(){encabezado();var primera=!sel;if(primera)sel=inicial();var ml=A.filter(mal),act=document.activeElement,foco=act&&act.dataset&&act.dataset.of;
  var s=id('ofFiltro');s.innerHTML='';[['todos','Todos'],['trabaja','Trabajando'],['mal','Con problema'],['hoy','Faltan hoy']].forEach(function(o){var b=el('button',est===o[0]?'on':null,o[1]);b.dataset.of='f-'+o[0];b.setAttribute('aria-pressed',est===o[0]);b.onclick=function(){est=o[0];refrescar(true)};s.appendChild(b)});
  var av=id('ofAv');av.innerHTML='';if(ml.length){var v=el('div','of-alerta','Necesitan atención: ');ml.forEach(function(a,i){if(i)v.appendChild(document.createTextNode(', '));var b=el('button',null,a.n+' ('+EST[a.e].toLowerCase()+')');b.dataset.of='a-'+a.id;b.onclick=function(){elegir(a)};v.appendChild(b)});av.appendChild(v)}
- var l=id('ofLis'),y=l.scrollTop,n=0;l.innerHTML='';AREAS.forEach(function(r){var g=A.filter(function(a){return a.s===r[0]&&cumple(a)});if(!g.length)return;l.appendChild(el('div','of-gr',r[1]));g.forEach(function(a){n++;var p=prox(a),b=el('button','of-it'+(a===sel?' on':'')),x=el('span',null,a.n);b.dataset.id=a.id;b.dataset.of='i-'+a.id;if(a===sel)b.setAttribute('aria-current','true');x.appendChild(el('small',null,a.e==='trabaja'?'empezó '+cuando(a.ini):p?cuando(p):'sin horario'));b.appendChild(x);b.appendChild(E(a));b.onclick=function(){elegir(a)};l.appendChild(b)})});
+ var l=id('ofLis'),y=l.scrollTop,n=0;l.innerHTML='';AREAS.forEach(function(r){var g=A.filter(function(a){return a.s===r[0]&&cumple(a)});if(!g.length)return;l.appendChild(el('div','of-gr '+r[0],r[1]));g.forEach(function(a){n++;var p=prox(a),b=el('button','of-it'+(a===sel?' on':'')),x=el('span',null,a.n);b.dataset.id=a.id;b.dataset.of='i-'+a.id;if(a===sel)b.setAttribute('aria-current','true');x.appendChild(el('small',null,a.e==='trabaja'?'empezó '+cuando(a.ini):p?cuando(p):'sin horario'));b.appendChild(x);b.appendChild(E(a));b.onclick=function(){elegir(a)};l.appendChild(b)})});
  if(!n)l.appendChild(el('div','of-t2 of-vacio','Ningún agente cumple este filtro.'));l.scrollTop=y;
  if(primera){var q=l.querySelector('.on');if(q&&q.offsetTop+q.offsetHeight>l.offsetTop+l.clientHeight)l.scrollTop=q.offsetTop-l.offsetTop-l.clientHeight/2}
  detalle(sel);

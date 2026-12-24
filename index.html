@@ -106,6 +106,9 @@ window.google = { script: { get run() { return (function hacer(ok, mal) {
   .gte-proy { background:rgba(42,120,214,.32); border-radius:7px; } .gte-lleva { background:var(--azul); border-radius:7px; } .gte-riel > .gte-meta { width:3px; top:-4px; height:22px; margin-left:-2px; background:#14213a; border-radius:2px; }
   .gte-sig { background:rgba(42,120,214,.08); border-radius:8px; padding:9px 12px; font-weight:600; margin:10px 0; } .gte-mensaje { font-size:15px; }
   .gte-tit { display:flex; gap:10px; align-items:center; font-size:16px; } .gte-num { flex:none; width:26px; height:26px; border-radius:50%; background:#14213a; color:#fff; font-size:13px; font-weight:700; display:flex; align-items:center; justify-content:center; }
+  .gte-van { font-size:13px; font-weight:600; color:var(--texto2); margin:10px 0 2px; } .gte-pasos { margin:0; padding-left:22px; } .gte-paso { padding:10px 0; border-bottom:1px solid var(--borde); } .gte-paso:last-child { border-bottom:0; }
+  .gte-paso.con .gte-ptx { color:var(--texto2); } .gte-paso .nota { margin:3px 0 0; } .gte-visto { font-size:13px; font-weight:600; color:var(--bien); margin-top:3px; } .gte-ojo { font-size:13px; color:var(--mal); margin-top:3px; }
+  .gte-nota { font-size:13px; color:var(--texto2); margin-top:6px; } .cc-botones button.gte-bnota { border-style:dashed; } .cc-botones button.gte-guardar { background:var(--azul); border-color:var(--azul); color:#fff; } .cc-botones button:disabled { opacity:.5; cursor:default; }
   .gte-mas { font-size:13px; color:var(--texto2); margin:8px 0; } .gte-mas summary { cursor:pointer; } .gte-mas p { margin:6px 0; }
   .gte-vencida, .gte-vencida b { color:var(--mal) !important; } .gte-mes { border-bottom:1px solid var(--borde); padding:8px 0; margin-bottom:8px; } .gte-mes p { margin:6px 0 0; } .gte-error { margin:10px 0 0; }
   .cc-lista { margin:6px 0 4px 20px; padding:0; font-size:14px; } .cc-lista li { margin:3px 0; }
@@ -3251,8 +3254,9 @@ function pintarMetaG(c) {
   det.appendChild(el('div', 'nota', 'Colombia. En Effi las ventas van en ' + monedaG(D.hoy.ventasRegistradas) + '; aquí ya se restan ' + monedaG(D.hoy.porDevolver.venta) + ' que se espera que devuelvan de ' + n(D.hoy.porDevolver.guias) + ' guías en camino. La pauta es la que cobró Meta, no la pagada en egresos, por eso no es igual al P&G. Presupuesto prendido: ' + monedaG(D.presupuestoDia) + ' al día (tope ' + monedaG(gte.config.topePautaDia) + ').'));
   t.appendChild(det); c.appendChild(t);
 }
-var G_RESP = { hecha: 'Ya la hice', no_pude: 'No pude', no_de_acuerdo: 'No estoy de acuerdo' };
-var G_ESTADO = { hecha: 'Hecha', no_pude: 'No se pudo', no_de_acuerdo: 'No estuviste de acuerdo', retirada: 'La retiré', abierta: 'Abierta' };
+var G_RESP = { hecha: 'Hecha', no_pude: 'No pude', no_de_acuerdo: 'No estoy de acuerdo' };
+var G_ESTADO = { hecha: 'Hecha', parcial: 'Hecha en parte', no_pude: 'No se pudo', no_de_acuerdo: 'No estuviste de acuerdo', retirada: 'La retiré', abierta: 'Abierta' };
+var gteNotas = {}; // notas que se están escribiendo: { '<id>|<paso>': texto }
 function valorG(m) { return m.valorTipo === 'utilidad_semana' ? monedaG(m.valor, m.pais) + ' más por semana' : m.valorTipo === 'caja' ? monedaG(m.valor, m.pais) + ' que entran a caja' : 'Sin valor medible'; }
 function pintarMisionesG(c) {
   var ab = (gte.misiones || []).filter(function (m) { return m.estado === 'abierta'; }), U = gte.ultimaReunion, hoyD = hoyG();
@@ -3260,39 +3264,66 @@ function pintarMisionesG(c) {
   var t = tarjeta('Tus misiones', ab.length ? ab.length + ' abierta' + (ab.length > 1 ? 's' : '') + ' · unos ' + n(min) + ' minutos tuyos esta semana.' : null);
   if (U && U.mensaje) t.appendChild(el('p', 'gte-mensaje', U.mensaje));
   if (!ab.length) t.appendChild(el('div', 'vacio', 'No tienes misiones abiertas. Las nuevas salen en la reunión del domingo.'));
-  ab.forEach(function (m, i) {
-    var r = gteResp[m.id], b = el('div', 'tarjeta cc-mision gte-mision' + (r ? ' respondida' : '')), h = el('div', 'gte-tit'), faltan = diasEntreCC(hoyD, m.fechaLimite);
-    h.appendChild(el('span', 'gte-num', String(i + 1))); h.appendChild(el('b', null, (m.pais === 'CR' ? '🇨🇷 ' : '') + m.titulo)); b.appendChild(h);
-    var ci = el('div', 'cc-cifras');
-    [['Vale', valorG(m)], ['Para', m.responsable === 'Dany' ? 'Ti' : 'Delégala a ' + m.responsable], ['Límite', fechaLarga(m.fechaLimite) + (faltan < 0 ? ' (vencida)' : faltan === 0 ? ' (hoy)' : faltan === 1 ? ' (mañana)' : ' (en ' + faltan + ' días)')], ['Tu tiempo', n(m.minutos) + ' min']]
-      .forEach(function (x) { var s = el('span', x[0] === 'Límite' && faltan < 0 ? 'gte-vencida' : null); s.appendChild(document.createTextNode(x[0] + ': ')); s.appendChild(el('b', null, x[1])); ci.appendChild(s); });
-    b.appendChild(ci); b.appendChild(el('p', null, m.porque));
-    var ol = el('ol', 'cc-lista'); (m.pasos || []).forEach(function (p) { ol.appendChild(el('li', null, p)); }); b.appendChild(ol);
-    var mas = el('details', 'gte-mas'); mas.appendChild(el('summary', null, 'Cómo la reviso y de dónde sale el valor'));
-    if (m.revision) mas.appendChild(el('p', null, m.revision.detalle)); if (m.cuenta) mas.appendChild(el('p', null, m.cuenta)); b.appendChild(mas);
-    if (m.noCuadra) b.appendChild(el('div', 'alerta', 'Me dijiste que ya la hiciste, pero no lo veo en los datos. Revísala, por favor.'));
-    var bt = el('div', 'cc-botones'), nota = el('input'); nota.placeholder = 'Nota (obligatoria si no la haces)'; nota.setAttribute('aria-label', 'Nota'); nota.maxLength = 300; if (r) nota.value = r.nota || '';
-    Object.keys(G_RESP).forEach(function (k) {
-      var x = el('button', r && r.respuesta === k ? 'activo' : null, G_RESP[k]);
-      x.addEventListener('click', function () {
-        var viejo = b.querySelector('.alerta.gte-error'); if (viejo) viejo.remove();
-        if (k !== 'hecha' && !(r && r.respuesta === k) && !nota.value.trim()) { b.appendChild(el('div', 'alerta gte-error', 'Cuéntame por qué en la nota: con eso cambio el plan.')); nota.focus(); return; }
-        [].forEach.call(bt.querySelectorAll('button'), function (y) { y.disabled = true; });
-        llamar('responderMisionGerente', { id: m.id, respuesta: r && r.respuesta === k ? 'quitar' : k, nota: nota.value })
-          .then(function (o) { gteResp = o || {}; pintarGerente(); })
-          .catch(function (e) { [].forEach.call(bt.querySelectorAll('button'), function (y) { y.disabled = false; }); b.appendChild(el('div', 'alerta gte-error', 'No se guardó: ' + (e && e.message ? e.message : e))); });
-      });
-      bt.appendChild(x);
-    });
-    bt.appendChild(nota); b.appendChild(bt);
-    if (r) b.appendChild(el('div', 'nota', r.respuesta === 'hecha' ? (m.revision && m.revision.ok === null ? 'Anotado. Cuenta desde la revisión de las 5 p.m.' : 'Anotado. La reviso en los datos a las 5 p.m.') : 'Anotado. La saco de la lista a las 5 p.m. y en la reunión cambio el plan.'));
-    t.appendChild(b);
-  });
+  ab.forEach(function (m, i) { t.appendChild(tarjetaMisionG(m, i)); });
   if (U && U.noHacer && U.noHacer.length) listaCC('Lo que no debes tocar esta semana', U.noHacer, t);
   c.appendChild(t);
 }
+// Estado de una actividad: lo que el agente ya vio en Meta o Effi manda; si no, lo que respondió Dany.
+function pasoG(m, i) {
+  var p = (m.pasosEstado || [])[i] || {}, r = ((gteResp[m.id] || {}).pasos || {})[i] || {}, visto = p.como === 'revisada';
+  return { visto: visto, resp: visto ? 'hecha' : r.respuesta || '', nota: r.nota || '', detalle: p.detalle, sola: (m.verificaciones || []).some(function (v) { return v.paso === i + 1; }), noCuadra: p.noCuadra && r.respuesta === 'hecha' };
+}
+function tarjetaMisionG(m, i) {
+  var ps = (m.pasos || []).map(function (_, k) { return pasoG(m, k); }), con = ps.filter(function (p) { return p.resp; }).length, faltan = diasEntreCC(hoyG(), m.fechaLimite);
+  var b = el('div', 'tarjeta cc-mision gte-mision'), h = el('div', 'gte-tit');
+  h.appendChild(el('span', 'gte-num', String(i + 1))); h.appendChild(el('b', null, (m.pais === 'CR' ? '🇨🇷 ' : '') + m.titulo)); b.appendChild(h);
+  var ci = el('div', 'cc-cifras');
+  [['Vale', valorG(m)], ['Para', m.responsable === 'Dany' ? 'Ti' : 'Delégala a ' + m.responsable], ['Límite', fechaLarga(m.fechaLimite) + (faltan < 0 ? ' (vencida)' : faltan === 0 ? ' (hoy)' : faltan === 1 ? ' (mañana)' : ' (en ' + faltan + ' días)')], ['Tu tiempo', n(m.minutos) + ' min']]
+    .forEach(function (x) { var s = el('span', x[0] === 'Límite' && faltan < 0 ? 'gte-vencida' : null); s.appendChild(document.createTextNode(x[0] + ': ')); s.appendChild(el('b', null, x[1])); ci.appendChild(s); });
+  b.appendChild(ci); b.appendChild(el('p', null, m.porque));
+  b.appendChild(el('div', 'gte-van', con === ps.length ? 'Todas las actividades tienen respuesta: la misión se cierra en la revisión de las 5 p.m.' : 'Respondidas: ' + con + ' de ' + ps.length));
+  var lista = el('ol', 'gte-pasos'); ps.forEach(function (p, k) { lista.appendChild(filaPasoG(m, i, k, p, b)); }); b.appendChild(lista);
+  var mas = el('details', 'gte-mas'), general = (m.verificaciones || []).some(function (v) { return !v.paso; }); mas.appendChild(el('summary', null, 'De dónde sale el valor'));
+  if (general && m.revision) mas.appendChild(el('p', null, 'Cómo va: ' + m.revision.detalle)); if (m.cuenta) mas.appendChild(el('p', null, m.cuenta)); b.appendChild(mas);
+  return b;
+}
+function filaPasoG(m, i, k, p, tarj) {
+  var li = el('li', 'gte-paso' + (p.resp ? ' con' : '')), clave = m.id + '|' + k, abierta = gteNotas[clave] !== undefined;
+  li.appendChild(el('div', 'gte-ptx', m.pasos[k]));
+  if (p.visto) li.appendChild(el('div', 'gte-visto', '✓ Hecha: lo vi en los datos.'));
+  else if (p.noCuadra) li.appendChild(el('div', 'gte-ojo', 'Me dijiste que ya la hiciste, pero no lo veo en los datos. ' + (p.detalle || '')));
+  else if (p.sola && p.resp !== 'no_pude' && p.resp !== 'no_de_acuerdo') li.appendChild(el('div', 'nota', 'Esta la reviso solo a las 5 p.m.'));
+  function guardar(respuesta, nota, luego) {
+    [].forEach.call(tarj.querySelectorAll('button'), function (y) { y.disabled = true; });
+    llamar('responderMisionGerente', { id: m.id, paso: k, respuesta: respuesta, nota: nota })
+      .then(function (o) { gteResp = o || {}; luego(); var nueva = tarjetaMisionG(m, i); tarj.parentNode.replaceChild(nueva, tarj); var x = gteNotas[clave] !== undefined && nueva.querySelectorAll('.gte-paso')[k].querySelector('input'); if (x) x.focus(); })
+      .catch(function (e) { [].forEach.call(tarj.querySelectorAll('button'), function (y) { y.disabled = false; }); var v = li.querySelector('.gte-error'); if (v) v.remove(); li.appendChild(el('div', 'alerta gte-error', 'No se guardó: ' + (e && e.message ? e.message : e))); });
+  }
+  var bt = el('div', 'cc-botones');
+  if (!p.visto) Object.keys(G_RESP).forEach(function (q) {
+    var on = p.resp === q, x = el('button', on ? 'activo' : null, G_RESP[q]); x.setAttribute('aria-pressed', on ? 'true' : 'false');
+    x.addEventListener('click', function () {
+      // Guarda también la nota que esté escrita. Si no la hizo y no hay nota, se abre para que cuente por qué (no es obligatoria).
+      var texto = gteNotas[clave] !== undefined ? gteNotas[clave] : p.nota;
+      guardar(on ? '' : q, texto, function () { if (!on && (q === 'no_pude' || q === 'no_de_acuerdo') && !texto.trim()) gteNotas[clave] = ''; else delete gteNotas[clave]; });
+    });
+    bt.appendChild(x);
+  });
+  if (!abierta) { var ab = el('button', 'gte-bnota', p.nota ? 'Cambiar nota' : '+ Nota'); ab.addEventListener('click', function () { gteNotas[clave] = p.nota; var nueva = tarjetaMisionG(m, i); tarj.parentNode.replaceChild(nueva, tarj); nueva.querySelectorAll('.gte-paso')[k].querySelector('input').focus(); }); bt.appendChild(ab); }
+  li.appendChild(bt);
+  if (abierta) {
+    var f = el('div', 'cc-botones'), inp = el('input'), g = el('button', 'gte-guardar', 'Guardar nota'), c = el('button', null, 'Cancelar');
+    inp.maxLength = 300; inp.value = gteNotas[clave]; inp.setAttribute('aria-label', 'Nota de la actividad ' + (k + 1)); inp.placeholder = p.resp === 'no_pude' || p.resp === 'no_de_acuerdo' ? 'Cuéntame por qué: con eso cambio el plan' : 'Escribe tu nota';
+    inp.addEventListener('input', function () { gteNotas[clave] = inp.value; });
+    var enviar = function () { guardar(p.visto ? (((gteResp[m.id] || {}).pasos || {})[k] || {}).respuesta || '' : p.resp, inp.value, function () { delete gteNotas[clave]; }); };
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') enviar(); }); g.addEventListener('click', enviar);
+    c.addEventListener('click', function () { delete gteNotas[clave]; tarj.parentNode.replaceChild(tarjetaMisionG(m, i), tarj); });
+    f.appendChild(inp); f.appendChild(g); f.appendChild(c); li.appendChild(f);
+  } else if (p.nota) li.appendChild(el('div', 'gte-nota', '“' + p.nota + '”'));
+  return li;
+}
 function resultadoG(m) {
-  var r = m.resultado; if (m.estado !== 'hecha' || !r) return '—';
+  var r = m.resultado; if ((m.estado !== 'hecha' && m.estado !== 'parcial') || !r) return '—';
   if (r.medida === 'mes') return 'Cuenta en la meta';
   return r.listo ? monedaG(r.real, m.pais) + (r.final ? '' : ' (va en el día ' + r.dias + ')') : 'En ' + r.faltan + ' día' + (r.faltan === 1 ? '' : 's');
 }
@@ -3304,7 +3335,7 @@ function pintarNotaG(c) {
     b.appendChild(el('b', null, ' ' + mesG(x.mes) + ' ' + x.mes.slice(0, 4))); b.appendChild(el('p', null, 'Ventas ' + millonesG(x.ventas) + ' de ' + millonesG(x.metaVentas) + ' · utilidad líquida ' + millonesG(x.utilidad) + ' de ' + millonesG(x.metaUtilidad) + '. ' + x.texto + (x.definitivo ? '' : ' Todavía puede cambiar: faltan guías por cerrar.'))); t.appendChild(b);
   });
   [['CO', 'Colombia, por semana', 'CO'], ['CR', 'Costa Rica, por semana', 'CR'], ['caja', 'Caja recuperada', 'CO']].forEach(function (x) { var g = K[x[0]]; if (g && g.medidas) t.appendChild(el('p', null, x[1] + ': prometí ' + monedaG(g.prometido, x[2]) + ' y dio ' + monedaG(g.real, x[2]) + '. Acerté en ' + g.acertadas + ' de ' + g.medidas + '.')); });
-  if (cerr.length) t.appendChild(tablaSimple(['Misión', 'Estado', 'Prometí', 'Dio'], cerr.map(function (m) { return [m.titulo, G_ESTADO[m.estado] || m.estado, m.valorTipo === 'sin_medir' ? '—' : monedaG(m.valor, m.pais), resultadoG(m)]; }), [2, 3], ''));
+  if (cerr.length) t.appendChild(tablaSimple(['Misión', 'Estado', 'Prometí', 'Dio'], cerr.map(function (m) { var pe = m.pasosEstado || [], ap = pe; return [m.titulo, (G_ESTADO[m.estado] || m.estado) + (m.estado === 'parcial' ? ' (' + ap.filter(function (p) { return p.estado === 'hecha'; }).length + ' de ' + ap.length + ')' : ''), m.valorTipo === 'sin_medir' ? '—' : monedaG(m.valor, m.pais), resultadoG(m)]; }), [2, 3], ''));
   else t.appendChild(el('div', 'vacio', 'Todavía no hay misiones cerradas. Las de pauta se miden a los 3 y 7 días de hacerlas.'));
   if (U && U.queCambio) { t.appendChild(el('h2', null, 'Qué cambio yo')).style.marginTop = '14px'; t.appendChild(el('p', null, U.queCambio)); }
   c.appendChild(t);

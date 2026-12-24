@@ -110,6 +110,13 @@ window.google = { script: { get run() { return (function hacer(ok, mal) {
   .cc-botones input { flex:1; min-width:180px; padding:6px 9px; font:inherit; font-size:13px; border:1px solid var(--borde); border-radius:6px; }
   .bien { color:var(--bien); } .mal { color:var(--mal); }
   /* Consejo de expertos del Predictivo (v47) */
+  .gte-barra { margin:14px 0; } .gte-cab { display:flex; flex-wrap:wrap; gap:2px 12px; justify-content:space-between; font-size:14px; } .gte-cab span { color:var(--texto2); font-variant-numeric:tabular-nums; }
+  .gte-riel { position:relative; height:14px; background:var(--grilla); border-radius:7px; margin-top:6px; } .gte-riel > div { position:absolute; top:0; height:100%; }
+  .gte-proy { background:rgba(42,120,214,.32); border-radius:7px; } .gte-lleva { background:var(--azul); border-radius:7px; } .gte-riel > .gte-meta { width:3px; top:-4px; height:22px; margin-left:-2px; background:#14213a; border-radius:2px; }
+  .gte-sig { background:rgba(42,120,214,.08); border-radius:8px; padding:9px 12px; font-weight:600; margin:10px 0; } .gte-mensaje { font-size:15px; }
+  .gte-tit { display:flex; gap:10px; align-items:center; font-size:16px; } .gte-num { flex:none; width:26px; height:26px; border-radius:50%; background:#14213a; color:#fff; font-size:13px; font-weight:700; display:flex; align-items:center; justify-content:center; }
+  .gte-mas { font-size:13px; color:var(--texto2); margin:8px 0; } .gte-mas summary { cursor:pointer; } .gte-mas p { margin:6px 0; }
+  .gte-vencida, .gte-vencida b { color:var(--mal) !important; } .gte-mes { border-bottom:1px solid var(--borde); padding:8px 0; margin-bottom:8px; } .gte-mes p { margin:6px 0 0; } .gte-error { margin:10px 0 0; }
   .cc-lista { margin:6px 0 4px 20px; padding:0; font-size:14px; } .cc-lista li { margin:3px 0; }
   .cc-experto { border:1px solid var(--borde); border-radius:8px; padding:8px 12px; margin:8px 0; background:var(--superficie); }
   .cc-experto summary { cursor:pointer; font-weight:650; } .cc-experto[open] summary { margin-bottom:6px; }
@@ -381,11 +388,14 @@ window.google = { script: { get run() { return (function hacer(ok, mal) {
       <div class="contenido" id="contenidoPyG" style="display:none"></div>
     </section>
     <section class="vista" id="vistaCentroControl">
-      <div class="modulos" id="paisCentroControl" style="margin-bottom:6px">
+      <div class="modulos" id="parteCentroControl" style="margin-bottom:6px">
+        <button data-parte="gerente" class="activo">Gerente</button><button data-parte="reunion">Reunión</button><button data-parte="datos">Datos</button>
+      </div>
+      <div class="modulos" id="paisCentroControl" style="margin-bottom:6px;display:none">
         <button data-pais="CO" class="activo">🇨🇴 Colombia</button><button data-pais="CR">🇨🇷 Costa Rica</button>
       </div>
-      <div class="modulos" id="modCentroControl" style="margin-bottom:6px">
-        <button data-mod="portada" class="activo">Portada</button><button data-mod="misiones">Misiones</button><button data-mod="productos">Productos</button><button data-mod="lanzamientos">Lanzamientos</button><button data-mod="consejo">Consejo</button><button data-mod="modelo">Modelo</button>
+      <div class="modulos" id="modCentroControl" style="margin-bottom:6px;display:none">
+        <button data-mod="portada" class="activo">Portada</button><button data-mod="misiones">Señales de pauta</button><button data-mod="productos">Productos</button><button data-mod="lanzamientos">Lanzamientos</button><button data-mod="modelo">Modelo</button>
       </div>
       <div class="aviso" id="avisoCentroControl">Cargando el Predictivo...</div>
       <div class="contenido" id="contenidoCentroControl" style="display:none"></div>
@@ -523,6 +533,7 @@ document.getElementById('navOficina').addEventListener('click', function () { ab
 [].forEach.call(document.querySelectorAll('#modReporteGuias button'), function (b) { b.addEventListener('click', function () { rgMod = b.getAttribute('data-mod'); rgSel = {}; [].forEach.call(document.querySelectorAll('#modReporteGuias button'), function (x) { x.classList.toggle('activo', x === b); }); if (rg) pintarReporteGuias(); }); });
 [].forEach.call(document.querySelectorAll('#cuentaActualizaStock button'), function (b) { b.addEventListener('click', function () { cambiarCuentaAS(b.getAttribute('data-cuenta')); }); });
 [].forEach.call(document.querySelectorAll('#modPyG button'), function (b) { b.addEventListener('click', function () { pgMod = b.getAttribute('data-mod'); [].forEach.call(document.querySelectorAll('#modPyG button'), function (x) { x.classList.toggle('activo', x === b); }); if (pg) pintarPyG(); }); });
+[].forEach.call(document.querySelectorAll('#parteCentroControl button'), function (b) { b.addEventListener('click', function () { cambiarParteCC(b.getAttribute('data-parte')); }); });
 [].forEach.call(document.querySelectorAll('#paisCentroControl button'), function (b) { b.addEventListener('click', function () { cambiarPaisCC(b.getAttribute('data-pais')); }); });
 [].forEach.call(document.querySelectorAll('#modCentroControl button'), function (b) { b.addEventListener('click', function () { ccMod = b.getAttribute('data-mod'); [].forEach.call(document.querySelectorAll('#modCentroControl button'), function (x) { x.classList.toggle('activo', x === b); }); if (cc) pintarCentroControl(); }); });
 [].forEach.call(document.querySelectorAll('#prodPublicidadWP button'), function (b) { b.addEventListener('click', function () { cambiarProdWP(b.getAttribute('data-prod')); }); });
@@ -3220,11 +3231,11 @@ function cambiarPaisCC(p) {
 }
 var CC_TIPOS = { apagar: 'Apagar', escalar: 'Escalar', bajar: 'Bajar a la mitad', entrega: 'Entrega', creativos: 'Creativos nuevos', oferta: 'Oferta', mantener: 'Mantener', esperar: 'Esperar', fuera: 'Fuera del modelo' };
 var CC_RESP = [['hecho', 'Hecho'], ['distinto', 'Distinto'], ['no_aplica', 'No aplica'], ['no_pude', 'No pude']];
-function cargarCentroControl() {
+function cargarDatosCC() {
   var q = ccPais;
   Promise.all([llamar('obtenerArchivo', ARCHIVO_CC[q]), llamar('obtenerDecisionesCC')]).then(function (r) {
-    ccDatos[q] = JSON.parse(r[0].contenido); filtrarDecCC(r[1]); if (q === ccPais) { cc = ccDatos[q]; pintarCentroControl(); }
-  }).catch(function (e) { cargado.CentroControl = false; mostrarError('avisoCentroControl', e); });
+    ccDatos[q] = JSON.parse(r[0].contenido); filtrarDecCC(r[1]); if (q === ccPais) { cc = ccDatos[q]; if (ccParte === 'datos') pintarCentroControl(); }
+  }).catch(function (e) { if (ccParte === 'datos') mostrarError('avisoCentroControl', e); });
 }
 function pctCC(x) { return x == null ? '—' : Math.round(x * 1000) / 10 + '%'; }
 function pesosCC(x) { if (x == null) return '—'; var s = pesos(Math.round(x)); return ccPais === 'CR' ? s.replace('$', '₡') : s; }
@@ -3248,6 +3259,7 @@ function impactoCC(d) {
   return { listo: true, dias: n, utilidad: (b.utilidad / n - a.utilidad / 7) * 7, pedidos: (b.pedidos / n - a.pedidos / 7) * 7 };
 }
 function pintarCentroControl() {
+  if (ccParte !== 'datos') { pintarGerente(); return; }
   var c = document.getElementById('contenidoCentroControl');
   c.innerHTML = '';
   document.getElementById('avisoCentroControl').style.display = 'none';
@@ -3257,7 +3269,7 @@ function pintarCentroControl() {
   c.appendChild(el('div', 'sub', 'Cuánto deja de verdad cada pedido en contraentrega y qué hacer hoy con la pauta. Usa las guías de Effi del Precierre (pedido = guía despachada) y el gasto de Meta. Meta por pedido ' + pesosCC(cc.config.metaPorPedido) + ', piso ' + pesosCC(cc.config.pisoPorPedido) + '. Corre ' + cc.programacion + '.' + (u ? ' Última corrida: ' + fechaLarga(u.fecha) + (u.hora ? ' ' + u.hora : '') + '.' : '')));
   if (ult && ult.estado === 'error') c.appendChild(el('div', 'alerta', 'La última corrida falló: ' + (ult.mensaje || 'sin detalle') + '. Se muestran los datos de la anterior.'));
   (cc.avisos || []).forEach(function (a) { c.appendChild(el('div', 'alerta', a)); });
-  ({ portada: pintarPortadaCC, misiones: pintarMisionesCC, productos: pintarProductosCC, lanzamientos: pintarLanzamientosCC, consejo: pintarConsejoCC, modelo: pintarModeloCC })[ccMod](c);
+  ({ portada: pintarPortadaCC, misiones: pintarMisionesCC, productos: pintarProductosCC, lanzamientos: pintarLanzamientosCC, modelo: pintarModeloCC })[ccMod](c);
 }
 // Portada (v44, 2026-11-30): meta del mes (meta por pedido × pedidos del mes al ritmo de 7 días), utilidad por día, pauta de la
 // semana, caja (wallet de Effi + lo que va en camino), siguiente misión y la tarjeta del país. Días completos hasta cc.portada.hasta.
@@ -3341,19 +3353,6 @@ function pintarPortadaCC(c) {
     tq.appendChild(tablaCompras(['Documento', 'Fecha', 'Centro de costos', 'Ciudad', 'Total'], SG.quedadas.map(function (d) { return [d.tipo + ' ' + d.doc, d.fecha, d.centro, d.ciudad, pesosCC(d.total)]; }), [4], ''));
     c.appendChild(tq);
   }
-  // 4. Siguiente misión.
-  var corrida = (ultimaCorridaCC() || {}).fecha;
-  var sig = (cc.misiones || []).filter(function (m) { return ['esperar', 'fuera', 'mantener'].indexOf(m.tipo) < 0 && !ccDec.some(function (d) { return d.producto === m.producto && d.corrida === corrida; }); })[0];
-  var tsm = tarjeta('Siguiente misión', null); tsm.style.marginTop = '14px';
-  if (!sig) tsm.appendChild(el('div', 'vacio', 'No hay misiones pendientes: todo respondido o nada que cambiar hoy.'));
-  else {
-    var h = el('div'); h.appendChild(el('span', 'cc-tipo cc-' + sig.tipo, CC_TIPOS[sig.tipo] || sig.tipo)); h.appendChild(el('b', null, sig.producto)); tsm.appendChild(h);
-    tsm.appendChild(el('p', null, sig.texto + (sig.impactoSemana != null ? ' (' + pesosCC(sig.impactoSemana) + ' por semana)' : '')));
-    var ir = el('button', null, 'Ver las misiones');
-    ir.addEventListener('click', function () { ccMod = 'misiones'; [].forEach.call(document.querySelectorAll('#modCentroControl button'), function (x) { x.classList.toggle('activo', x.getAttribute('data-mod') === 'misiones'); }); pintarCentroControl(); });
-    tsm.appendChild(ir);
-  }
-  c.appendChild(tsm);
   // 5. Tarjeta por país (por ahora solo Colombia).
   var tp = tarjeta((ccPais === 'CR' ? '🇨🇷 ' : '🇨🇴 ') + P.pais.nombre, 'Últimos 7 días completos.');
   var kp = el('div', 'kpis');
@@ -3375,15 +3374,12 @@ function pintarMisionesCC(c) {
   k.appendChild(kpi(pesosCC(gasto7), 'Pauta de 7 días', 'Productos con misión'));
   c.appendChild(k);
   var corrida = (ultimaCorridaCC() || {}).fecha;
-  var t = tarjeta('Pauta de hoy', 'Por producto con gasto en los últimos ' + cc.config.ventanaDias + ' días (sin hoy). Responde cada misión; a los 3 y 7 días se mide su impacto. Después de un cambio, espera unas 40 horas antes de otro sobre la misma campaña.');
+  var t = tarjeta('Señales de pauta', 'Lo que dice el modelo por producto con gasto en los últimos ' + cc.config.ventanaDias + ' días (sin hoy). No son órdenes: el gerente las usa en la reunión y te pone en Misiones solo las que valen la pena.');
   if (!M.length) t.appendChild(el('div', 'vacio', 'No hay productos con gasto en los últimos días.'));
   M.forEach(function (m) {
-    var resp = ccDec.filter(function (d) { return d.producto === m.producto && d.corrida === corrida; })[0];
-    var reciente = ccDec.filter(function (d) { return d.producto === m.producto && d.respuesta === 'hecho' && d.corrida !== corrida && (Date.now() - new Date(d.f)) < 40 * 3600e3; })[0];
-    var b = el('div', 'tarjeta cc-mision' + (resp ? ' respondida' : ''));
+    var b = el('div', 'tarjeta cc-mision');
     var h = el('div'); h.appendChild(el('span', 'cc-tipo cc-' + m.tipo, CC_TIPOS[m.tipo] || m.tipo)); h.appendChild(el('b', null, m.producto)); b.appendChild(h);
     b.appendChild(el('p', null, m.texto));
-    if (reciente) b.appendChild(el('div', 'nota', '⏳ Hubo un cambio hace ' + Math.round((Date.now() - new Date(reciente.f)) / 3600e3) + ' h: espera a completar 40 horas antes de otro.'));
     var ci = el('div', 'cc-cifras');
     var cif = [['Pedidos 7 días', n(m.pedidos) + (m.pedidosAntes != null ? ' (antes ' + n(m.pedidosAntes) + ')' : '')], ['Pauta 7 días', pesosCC(m.gasto)], ['CPA', pesosCC(m.cpa) + (m.cpaAntes ? ' (antes ' + pesosCC(m.cpaAntes) + ')' : '')],
       ['Techo de CPA', pesosCC(m.techoCpa)], ['Deja por pedido', pesosCC(m.deja)], ['Utilidad 7 días', pesosCC(m.utilidad7)]];
@@ -3393,23 +3389,6 @@ function pintarMisionesCC(c) {
     b.appendChild(ci);
     if (m.campanas && m.campanas.length) b.appendChild(el('div', 'nota', 'Campaña: ' + m.campanas.map(function (x) { return x.nombre + (x.diario ? ' (' + pesosCC(x.diario) + '/día, en ' + x.tipo + ')' : ''); }).join(' · ')));
     if (m.destino) b.appendChild(el('div', 'nota', 'Ese presupuesto va a: ' + m.destino + '.'));
-    if (m.tipo !== 'fuera') {
-      var bt = el('div', 'cc-botones'), nota = el('input'); nota.placeholder = 'Nota (opcional)'; if (resp) nota.value = resp.nota || '';
-      CC_RESP.forEach(function (r) {
-        var x = el('button', resp && resp.respuesta === r[0] ? 'activo' : null, r[1]);
-        x.addEventListener('click', function () {
-          [].forEach.call(bt.querySelectorAll('button'), function (y) { y.disabled = true; });
-          llamar('responderMisionCC', { producto: m.producto, tipo: m.tipo, respuesta: r[0], nota: nota.value, corrida: corrida, pais: ccPais === 'CR' ? 'cr' : '',
-            antes: { pedidos: m.pedidos, gasto: m.gasto, utilidad7: m.utilidad7, cpa: m.cpa, deja: m.deja, diarioActual: m.diarioActual, diarioNuevo: m.diarioNuevo } })
-            .then(function (lista) { filtrarDecCC(lista); pintarCentroControl(); })
-            .catch(function (e) { [].forEach.call(bt.querySelectorAll('button'), function (y) { y.disabled = false; }); alertaCC(b, e); });
-        });
-        bt.appendChild(x);
-      });
-      bt.appendChild(nota);
-      b.appendChild(bt);
-      if (resp) b.appendChild(el('div', 'nota', 'Respondida por ' + resp.p + ' el ' + fechaHora(new Date(new Date(resp.f).getTime() - 5 * 3600e3).toISOString()) + '.'));
-    }
     t.appendChild(b);
   });
   c.appendChild(t);
@@ -3510,85 +3489,158 @@ function pintarLanzamientosCC(c) {
   t3.appendChild(el('div', 'nota', '⚠️ = el precio detal está debajo del mínimo. Los fletes son el promedio del país: en productos grandes o pesados el mínimo real es más alto. El detalle completo está en la pestaña Baja rotación.'));
   c.appendChild(t3);
 }
-// Consejo de expertos (v47, 2026-12-01): el agente colombia/predictivo/consejo.js reúne 9 expertos (Sonnet) y un director (Opus)
-// los domingos a las 9 p.m. y deja consejo.json (un solo archivo para los dos países). Aquí se muestra el plan del país elegido.
-var ccConsejo = null, ccConsejoError = null, ccConsejoCargando = false;
-function cargarConsejoCC() {
-  if (ccConsejoCargando) return; ccConsejoCargando = true;
-  llamar('obtenerArchivo', 'CentroControl.consejo').then(function (r) { ccConsejo = JSON.parse(r.contenido); ccConsejoError = null; ccConsejoCargando = false; if (ccMod === 'consejo') pintarCentroControl(); })
-    .catch(function (e) { ccConsejoError = e && e.message ? e.message : String(e); ccConsejoCargando = false; if (ccMod === 'consejo') pintarCentroControl(); });
+// Gerente (2026-12-23): Claude pone la meta del mes y las misiones; Dany las hace. gerente.json lo deja colombia/predictivo/gerente.js todos
+// los días (y la reunión de los domingos le agrega misiones y metas); reunion.json trae los informes de los jefes y del auditor.
+var ccParte = 'gerente', gte = null, gteResp = {}, gteReu = null, gteReuError = null, gteAbierto = null;
+function cambiarParteCC(p) {
+  ccParte = p;
+  [].forEach.call(document.querySelectorAll('#parteCentroControl button'), function (b) { b.classList.toggle('activo', b.getAttribute('data-parte') === p); });
+  ['paisCentroControl', 'modCentroControl'].forEach(function (id) { document.getElementById(id).style.display = p === 'datos' ? '' : 'none'; });
+  if (p === 'datos' && !cc) { cargarDatosCC(); return; }
+  pintarCentroControl();
+}
+function cargarCentroControl() {
+  Promise.all([llamar('obtenerArchivo', 'CentroControl.gerente'), llamar('obtenerRespuestasGerente')]).then(function (r) { gte = JSON.parse(r[0].contenido); gteResp = r[1] || {}; if (ccParte !== 'datos') pintarGerente(); })
+    .catch(function (e) { cargado.CentroControl = false; if (ccParte !== 'datos') mostrarError('avisoCentroControl', e); });
+}
+function monedaG(v, pais) { if (v == null) return '—'; var s = pesos(Math.round(v)); return pais === 'CR' ? s.replace('$', '₡') : s; }
+function millonesG(v) { return v == null ? '—' : (v < 0 ? '−$' : '$') + (Math.abs(v) / 1e6).toLocaleString('es-CO', { maximumFractionDigits: 1 }) + ' M'; }
+function mesG(m) { return MESES_CC[+m.slice(5, 7) - 1]; }
+function hoyG() { return new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10); }
+function mesSiguienteG(m) { var d = new Date(m + '-01T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() + 1); return d.toISOString().slice(0, 7); }
+function pintarGerente() {
+  var c = document.getElementById('contenidoCentroControl'), a = document.getElementById('avisoCentroControl');
+  if (!gte) { c.style.display = 'none'; a.className = 'aviso'; a.style.display = 'block'; a.textContent = 'Cargando el Predictivo...'; return; }
+  c.innerHTML = ''; a.style.display = 'none'; c.style.display = 'block';
+  if (ccParte === 'reunion') { pintarReunionG(c); return; }
+  c.appendChild(el('h1', null, 'Predictivo'));
+  var cs = gte.corridas || [], ult = cs[cs.length - 1], bien = cs.filter(function (x) { return x.estado === 'ok'; }).slice(-1)[0];
+  c.appendChild(el('div', 'sub', 'Yo pongo la meta y te digo qué hacer. Si haces las misiones y no llegamos, el error es mío.' + (bien ? ' Datos del ' + fechaLarga(bien.fecha) + (bien.hora ? ' a las ' + bien.hora : '') + '.' : '')));
+  if (ult && ult.estado === 'error') c.appendChild(el('div', 'alerta', 'La última revisión falló: ' + (ult.mensaje || 'sin detalle') + '. Se muestran los datos de la anterior.'));
+  (gte.avisos || []).forEach(function (x) { c.appendChild(el('div', 'alerta', x)); });
+  if (!gte.delMes) { c.appendChild(el('div', 'vacio', 'El gerente todavía no ha hecho su primera revisión.')); return; }
+  pintarMetaG(c); pintarMisionesG(c); pintarNotaG(c);
+}
+function barraG(t, etiqueta, llevamos, alCierre, meta) {
+  var f = el('div', 'gte-barra'), tope = Math.max(meta || 0, alCierre || 0, llevamos || 0, 1), pct = function (x) { return Math.max(0, Math.min(100, (x || 0) / tope * 100)) + '%'; };
+  var h = el('div', 'gte-cab'); h.appendChild(el('b', null, etiqueta)); h.appendChild(el('span', null, 'Vamos en ' + millonesG(llevamos) + (meta ? ' de ' + millonesG(meta) : '') + ' · a este ritmo cerramos en ' + millonesG(alCierre))); f.appendChild(h);
+  var r = el('div', 'gte-riel'), p = el('div', 'gte-proy'), l = el('div', 'gte-lleva'); p.style.width = pct(alCierre); l.style.width = pct(llevamos); r.appendChild(p); r.appendChild(l);
+  if (meta) { var m = el('div', 'gte-meta'); m.style.left = pct(meta); m.title = 'Meta ' + monedaG(meta); r.appendChild(m); }
+  f.appendChild(r); t.appendChild(f);
+}
+function pintarMetaG(c) {
+  var D = gte.delMes, M = (gte.metas || {})[D.mes], sig = mesSiguienteG(D.mes), S = (gte.metas || {})[sig], P = D.proyeccion;
+  var t = tarjeta('Meta de ' + mesG(D.mes), null);
+  if (M) {
+    var sem = { si: ['cc-verde', '● A este ritmo llegamos'], cerca: ['cc-amarillo', '▲ Estamos cerca'], no: ['cc-rojo', '■ A este ritmo no llegamos'] }[D.vamos] || ['', 'Sin datos'];
+    t.appendChild(el('div', 'cc-semaforo ' + sem[0], sem[1]));
+  } else t.appendChild(el('p', null, mesG(D.mes).charAt(0).toUpperCase() + mesG(D.mes).slice(1) + ' no tiene meta mía: es el mes de arranque.'));
+  barraG(t, 'Ventas', D.hoy.ventas, P.ventas, M && M.ventas); barraG(t, 'Utilidad líquida', D.hoy.utilidad, P.utilidad, M && M.utilidad);
+  if (M && M.porque) t.appendChild(el('div', 'nota', 'Por qué esta meta: ' + M.porque));
+  var C = gte.cr || {}, mCR = M && M.utilidadCR;
+  t.appendChild(el('p', null, '🇨🇷 Costa Rica: ' + (C.utilidad < 0 ? 'pierde ' : 'deja ') + monedaG(Math.abs(C.utilidad), 'CR') + ' este mes. ' + (mCR ? 'Meta: ' + monedaG(mCR, 'CR') + '.' : 'La meta es dejar de perder.')));
+  if (S) t.appendChild(el('div', 'gte-sig', 'Meta de ' + mesG(sig) + ' (' + S.estado + '): ' + millonesG(S.ventas) + ' en ventas y ' + millonesG(S.utilidad) + ' de utilidad líquida.'));
+  var det = el('details', 'cc-experto'); det.appendChild(el('summary', null, 'De dónde sale la utilidad líquida'));
+  var fila = function (n1, k, s) { return [n1, monedaG(s * D.hoy[k]), monedaG(s * P[k])]; };
+  det.appendChild(tablaSimple(['', 'Llevamos', 'Al cierre'], [fila('Ventas', 'ventas', 1), fila('Utilidad costo manual', 'utilidadCostoManual', 1), fila('Fletes, domicilios y otros gastos de venta', 'otrosVentas', -1), fila('Pauta real de Meta', 'pauta', -1), fila('Gastos fijos, provisión y no operacionales', 'fijos', -1), fila('Utilidad líquida', 'utilidad', 1)], [1, 2], ''));
+  det.appendChild(el('div', 'nota', 'Colombia. En Effi las ventas van en ' + monedaG(D.hoy.ventasRegistradas) + '; aquí ya se restan ' + monedaG(D.hoy.porDevolver.venta) + ' que se espera que devuelvan de ' + n(D.hoy.porDevolver.guias) + ' guías en camino. La pauta es la que cobró Meta, no la pagada en egresos, por eso no es igual al P&G. Presupuesto prendido: ' + monedaG(D.presupuestoDia) + ' al día (tope ' + monedaG(gte.config.topePautaDia) + ').'));
+  t.appendChild(det); c.appendChild(t);
+}
+var G_RESP = { hecha: 'Ya la hice', no_pude: 'No pude', no_de_acuerdo: 'No estoy de acuerdo' };
+var G_ESTADO = { hecha: ['Hecha', 'cc-escalar'], no_pude: ['No se pudo', 'cc-oferta'], no_de_acuerdo: ['No estuviste de acuerdo', 'cc-oferta'], retirada: ['La retiré', 'cc-esperar'], abierta: ['Abierta', 'cc-mantener'] };
+function valorG(m) { return m.valorTipo === 'utilidad_semana' ? monedaG(m.valor, m.pais) + ' más por semana' : m.valorTipo === 'caja' ? monedaG(m.valor, m.pais) + ' que entran a caja' : 'Sin valor medible'; }
+function pintarMisionesG(c) {
+  var ab = (gte.misiones || []).filter(function (m) { return m.estado === 'abierta'; }), U = gte.ultimaReunion, hoyD = hoyG();
+  var min = ab.reduce(function (s, m) { return s + (m.minutos || 0); }, 0);
+  var t = tarjeta('Tus misiones', ab.length ? ab.length + ' abierta' + (ab.length > 1 ? 's' : '') + ' · unos ' + n(min) + ' minutos tuyos esta semana.' : null);
+  if (U && U.mensaje) t.appendChild(el('p', 'gte-mensaje', U.mensaje));
+  if (!ab.length) t.appendChild(el('div', 'vacio', 'No tienes misiones abiertas. Las nuevas salen en la reunión del domingo.'));
+  ab.forEach(function (m, i) {
+    var r = gteResp[m.id], b = el('div', 'tarjeta cc-mision gte-mision' + (r ? ' respondida' : '')), h = el('div', 'gte-tit'), faltan = diasEntreCC(hoyD, m.fechaLimite);
+    h.appendChild(el('span', 'gte-num', String(i + 1))); h.appendChild(el('b', null, (m.pais === 'CR' ? '🇨🇷 ' : '') + m.titulo)); b.appendChild(h);
+    var ci = el('div', 'cc-cifras');
+    [['Vale', valorG(m)], ['Para', m.responsable === 'Dany' ? 'Ti' : 'Delégala a ' + m.responsable], ['Límite', fechaLarga(m.fechaLimite) + (faltan < 0 ? ' (vencida)' : faltan === 0 ? ' (hoy)' : faltan === 1 ? ' (mañana)' : ' (en ' + faltan + ' días)')], ['Tu tiempo', n(m.minutos) + ' min']]
+      .forEach(function (x) { var s = el('span', x[0] === 'Límite' && faltan < 0 ? 'gte-vencida' : null); s.appendChild(document.createTextNode(x[0] + ': ')); s.appendChild(el('b', null, x[1])); ci.appendChild(s); });
+    b.appendChild(ci); b.appendChild(el('p', null, m.porque));
+    var ol = el('ol', 'cc-lista'); (m.pasos || []).forEach(function (p) { ol.appendChild(el('li', null, p)); }); b.appendChild(ol);
+    var mas = el('details', 'gte-mas'); mas.appendChild(el('summary', null, 'Cómo la reviso y de dónde sale el valor'));
+    if (m.revision) mas.appendChild(el('p', null, m.revision.detalle)); if (m.cuenta) mas.appendChild(el('p', null, m.cuenta)); b.appendChild(mas);
+    if (m.noCuadra) b.appendChild(el('div', 'alerta', 'Me dijiste que ya la hiciste, pero no lo veo en los datos. Revísala, por favor.'));
+    var bt = el('div', 'cc-botones'), nota = el('input'); nota.placeholder = 'Nota (obligatoria si no la haces)'; nota.setAttribute('aria-label', 'Nota'); nota.maxLength = 300; if (r) nota.value = r.nota || '';
+    Object.keys(G_RESP).forEach(function (k) {
+      var x = el('button', r && r.respuesta === k ? 'activo' : null, G_RESP[k]);
+      x.addEventListener('click', function () {
+        var viejo = b.querySelector('.alerta.gte-error'); if (viejo) viejo.remove();
+        if (k !== 'hecha' && !(r && r.respuesta === k) && !nota.value.trim()) { b.appendChild(el('div', 'alerta gte-error', 'Cuéntame por qué en la nota: con eso cambio el plan.')); nota.focus(); return; }
+        [].forEach.call(bt.querySelectorAll('button'), function (y) { y.disabled = true; });
+        llamar('responderMisionGerente', { id: m.id, respuesta: r && r.respuesta === k ? 'quitar' : k, nota: nota.value })
+          .then(function (o) { gteResp = o || {}; pintarGerente(); })
+          .catch(function (e) { [].forEach.call(bt.querySelectorAll('button'), function (y) { y.disabled = false; }); b.appendChild(el('div', 'alerta gte-error', 'No se guardó: ' + (e && e.message ? e.message : e))); });
+      });
+      bt.appendChild(x);
+    });
+    bt.appendChild(nota); b.appendChild(bt);
+    if (r) b.appendChild(el('div', 'nota', r.respuesta === 'hecha' ? (m.revision && m.revision.ok === null ? 'Anotado. Cuenta desde la revisión de las 5 p.m.' : 'Anotado. La reviso en los datos a las 5 p.m.') : 'Anotado. La saco de la lista a las 5 p.m. y en la reunión cambio el plan.'));
+    t.appendChild(b);
+  });
+  if (U && U.noHacer && U.noHacer.length) listaCC('Lo que no debes tocar esta semana', U.noHacer, t);
+  c.appendChild(t);
+}
+function resultadoG(m) {
+  var r = m.resultado; if (m.estado !== 'hecha' || !r) return '—';
+  if (r.medida === 'mes') return 'Cuenta en la meta';
+  return r.listo ? monedaG(r.real, m.pais) + (r.final ? '' : ' (va en el día ' + r.dias + ')') : 'En ' + r.faltan + ' día' + (r.faltan === 1 ? '' : 's');
+}
+function pintarNotaG(c) {
+  var K = gte.calificacion || {}, U = gte.ultimaReunion, cerr = (gte.misiones || []).filter(function (m) { return m.estado !== 'abierta'; }).slice().reverse();
+  var t = tarjeta('Mi calificación', 'Lo que te prometí contra lo que dio de verdad.');
+  (K.meses || []).slice().reverse().forEach(function (x) {
+    var b = el('div', 'gte-mes'); b.appendChild(el('span', 'cc-semaforo ' + ({ cumplida: 'cc-verde', compartida: 'cc-amarillo' }[x.culpa] || 'cc-rojo'), { cumplida: '● Meta cumplida', compartida: '▲ Faltaron misiones', gerente: '■ Fallé yo' }[x.culpa]));
+    b.appendChild(el('b', null, ' ' + mesG(x.mes) + ' ' + x.mes.slice(0, 4))); b.appendChild(el('p', null, 'Ventas ' + millonesG(x.ventas) + ' de ' + millonesG(x.metaVentas) + ' · utilidad líquida ' + millonesG(x.utilidad) + ' de ' + millonesG(x.metaUtilidad) + '. ' + x.texto + (x.definitivo ? '' : ' Todavía puede cambiar: faltan guías por cerrar.'))); t.appendChild(b);
+  });
+  [['CO', 'Colombia, por semana', 'CO'], ['CR', 'Costa Rica, por semana', 'CR'], ['caja', 'Caja recuperada', 'CO']].forEach(function (x) { var g = K[x[0]]; if (g && g.medidas) t.appendChild(el('p', null, x[1] + ': prometí ' + monedaG(g.prometido, x[2]) + ' y dio ' + monedaG(g.real, x[2]) + '. Acerté en ' + g.acertadas + ' de ' + g.medidas + '.')); });
+  if (cerr.length) t.appendChild(tablaSimple(['Misión', 'Estado', 'Prometí', 'Dio'], cerr.map(function (m) { return [m.titulo, (G_ESTADO[m.estado] || [m.estado])[0], m.valorTipo === 'sin_medir' ? '—' : monedaG(m.valor, m.pais), resultadoG(m)]; }), [2, 3], ''));
+  else t.appendChild(el('div', 'vacio', 'Todavía no hay misiones cerradas. Las de pauta se miden a los 3 y 7 días de hacerlas.'));
+  if (U && U.queCambio) { t.appendChild(el('h2', null, 'Qué cambio yo')).style.marginTop = '14px'; t.appendChild(el('p', null, U.queCambio)); }
+  c.appendChild(t);
 }
 function listaCC(titulo, items, cont) {
   if (!items || !items.length) return;
   cont.appendChild(el('h2', null, titulo)).style.marginTop = '14px';
   var ul = el('ul', 'cc-lista'); items.forEach(function (x) { ul.appendChild(el('li', null, x)); }); cont.appendChild(ul);
 }
-function pintarConsejoCC(c) {
-  if (!ccConsejo && !ccConsejoError) { c.appendChild(el('div', 'aviso', 'Cargando el Consejo de expertos...')); cargarConsejoCC(); return; }
-  if (!ccConsejo) { c.appendChild(el('div', 'vacio', /todavía no ha entregado/.test(ccConsejoError) ? 'El Consejo de expertos todavía no se ha reunido. Se reúne los domingos a las 9 p.m.' : 'No se pudo leer el Consejo: ' + ccConsejoError)); return; }
-  var K = ccConsejo, R = K.reunion, cod = ccPais;
-  var cs = (K.corridas || []), ult = cs[cs.length - 1];
-  if (ult && ult.estado === 'error') c.appendChild(el('div', 'alerta', 'La última reunión (' + fechaLarga(ult.fecha) + ') falló: ' + (ult.mensaje || 'sin detalle') + (R ? '. Se muestra la anterior.' : '.')));
-  if (!R || !R.director) { c.appendChild(el('div', 'vacio', 'Todavía no hay un plan del director. El Consejo se reúne ' + (K.programacion || 'los domingos') + '.')); return; }
-  var D = R.director, hechos = (R.expertos || []).filter(function (x) { return x.informe; });
-  var t0 = tarjeta('Reunión del ' + fechaLarga(R.fecha), hechos.length + ' de ' + (R.expertos || []).length + ' expertos (' + R.modelos.expertos + ') y el director (' + R.modelos.director + ') · ' + R.minutos + ' min · datos del Predictivo del ' + fechaLarga(R.datosDe[cod] || R.fecha) + ' · ' + n(R.decisionesUsadas) + ' respuestas a misiones de los últimos 30 días. Se reúne ' + K.programacion + '. Usa el plan de Claude: no se cobra aparte.');
-  if (R.decisionesError) t0.appendChild(el('div', 'alerta', R.decisionesError));
-  // Apertura: meta del mes con las cifras calculadas por el agente.
-  var A = (R.aperturas || {})[cod];
-  if (A) {
-    var k = el('div', 'kpis');
-    k.appendChild(kpi(pesosCC(A.utilidadMes), 'Utilidad del mes', 'Meta ' + pesosCC(A.meta) + (A.falta > 0 ? ' · faltan ' + pesosCC(A.falta) : ' · cumplida')));
-    k.appendChild(kpi(A.necesariaDia == null ? '—' : pesosCC(A.necesariaDia) + ' / día', 'Necesaria por día', 'En los ' + A.diasRestantes + ' días que quedan del mes'));
-    k.appendChild(kpi(pesosCC(A.ritmoDia7) + ' / día', 'Ritmo de 7 días', 'Los 7 anteriores: ' + pesosCC(A.ritmoDia7Antes) + ' / día · pedidos ' + n(A.pedidos7) + ' (antes ' + n(A.pedidos7Antes) + ')'));
-    t0.appendChild(k);
+function pintarReunionG(c) {
+  c.appendChild(el('h1', null, 'Reunión'));
+  if (!gteReu && !gteReuError) {
+    c.appendChild(el('div', 'aviso', 'Cargando la reunión...'));
+    llamar('obtenerArchivo', 'CentroControl.reunion').then(function (r) { gteReu = JSON.parse(r.contenido); }).catch(function (e) { gteReuError = e && e.message ? e.message : String(e); }).then(function () { if (ccParte === 'reunion') pintarGerente(); });
+    return;
   }
-  t0.appendChild(el('p', null, D.apertura));
-  t0.appendChild(el('p', null, D.resumen));
-  c.appendChild(t0);
-  // Misiones del país.
-  var M = (D.misiones || []).filter(function (m) { return m.pais === cod; });
-  var t1 = tarjeta('Misiones de la semana · ' + (cod === 'CR' ? '🇨🇷 Costa Rica' : '🇨🇴 Colombia'), 'Prioridad 1 = lo primero. El impacto es por semana, en la moneda del país. Antes de un cambio de pauta, revisa que la misma campaña no haya cambiado en las últimas 40 horas.');
-  if (!M.length) t1.appendChild(el('div', 'vacio', 'El director no dejó misiones para este país.'));
-  M.forEach(function (m) {
-    var b = el('div', 'tarjeta cc-mision cc-consejo');
-    var h = el('div'); h.appendChild(el('span', 'cc-tipo cc-mantener', '#' + m.prioridad)); h.appendChild(el('b', null, m.titulo)); b.appendChild(h);
-    if (m.producto) b.appendChild(el('div', 'nota', m.producto));
-    b.appendChild(el('p', null, m.porque));
-    var ol = el('ol', 'cc-lista'); (m.pasos || []).forEach(function (p) { ol.appendChild(el('li', null, p)); }); b.appendChild(ol);
-    var ci = el('div', 'cc-cifras');
-    [['Impacto por semana', m.impactoSemana ? pesosCC(m.impactoSemana) : 'sin estimar'], ['Crece', [m.crecePedidos ? 'pedidos' : null, m.creceUtilidad ? 'utilidad' : null].filter(Boolean).join(' y ') || '—'], ['Expertos', (m.expertos || []).join(', ') || '—']]
-      .forEach(function (x) { var s = el('span'); s.appendChild(document.createTextNode(x[0] + ': ')); s.appendChild(el('b', null, x[1])); ci.appendChild(s); });
-    b.appendChild(ci);
-    t1.appendChild(b);
-  });
-  c.appendChild(t1);
-  var t2 = tarjeta('Lo que el director tuvo en cuenta', null);
-  if (D.aprendizaje) { t2.appendChild(el('h2', null, 'Aprendizaje')); t2.appendChild(el('p', null, D.aprendizaje)); }
-  listaCC('No repetir', D.noRepetir, t2); listaCC('Alertas de datos', D.alertasDatos, t2); listaCC('Desacuerdos entre expertos', D.desacuerdos, t2);
-  c.appendChild(t2);
-  // Informes de cada experto (lo del país elegido).
-  var t3 = tarjeta('Informes de los expertos', 'Toca un experto para ver su informe. Se muestran sus hallazgos y recomendaciones de ' + (cod === 'CR' ? 'Costa Rica' : 'Colombia') + '.');
-  (R.expertos || []).forEach(function (x) {
-    var det = el('details', 'cc-experto'), sum = el('summary', null, x.nombre + (x.informe ? '' : ' — no terminó' + (x.error ? ': ' + x.error : '')));
-    det.appendChild(sum);
-    if (x.informe) {
-      var I = x.informe;
-      det.appendChild(el('p', null, I.resumen));
-      var hs = (I.hallazgos || []).filter(function (h) { return h.pais === cod || h.pais === 'ambos'; });
-      if (hs.length) { det.appendChild(el('h2', null, 'Hallazgos')); var ul = el('ul', 'cc-lista'); hs.forEach(function (h) { var li = el('li'); li.appendChild(el('b', null, h.titulo + ': ')); li.appendChild(document.createTextNode(h.detalle)); ul.appendChild(li); }); det.appendChild(ul); }
-      var rs = (I.recomendaciones || []).filter(function (r) { return r.pais === cod; });
-      if (rs.length) det.appendChild(tabla(['Prioridad', 'Recomendación', 'Por qué', 'Impacto por semana', 'Confianza'], rs.map(function (r) { return [r.prioridad, (r.producto ? r.producto + ': ' : '') + r.accion, r.porque, r.impactoSemana ? pesosCC(r.impactoSemana) : '—', r.confianza]; }), [3]));
-      listaCC('No hacer', I.noHacer, det);
+  if (!gteReu) { c.appendChild(el('div', 'vacio', /todavía no ha entregado/.test(gteReuError) ? 'Todavía no ha habido reunión. Es los domingos a las 9 p.m.' : 'No se pudo leer la reunión: ' + gteReuError)); return; }
+  var R = gteReu.reunion, cs = gteReu.corridas || [], ult = cs[cs.length - 1];
+  if (ult && ult.estado === 'error') c.appendChild(el('div', 'alerta', 'La última reunión (' + fechaLarga(ult.fecha) + ') falló: ' + (ult.mensaje || 'sin detalle') + (R ? '. Se muestra la anterior.' : '')));
+  if (!R) return;
+  c.appendChild(el('div', 'sub', 'Reunión del ' + fechaLarga(R.fecha) + ' · ' + R.minutos + ' min · 5 jefes de área, un auditor y Claude como gerente. Es ' + gteReu.programacion));
+  var t = tarjeta('Lo que decidí', null), P = R.plan; t.appendChild(el('p', null, P.situacion)); t.appendChild(el('p', null, P.mensaje));
+  listaCC('Misiones nuevas', P.misiones.map(function (m) { return m.titulo + ' (' + m.area + ', ' + valorG(m) + ')'; }), t);
+  listaCC('Misiones que ya estaban', P.revisadas.map(function (x) { var m = (gte.misiones || []).filter(function (y) { return y.id === x.id; })[0]; return (m ? m.titulo : x.id) + ': ' + (x.decision === 'seguir' ? 'sigue hasta el ' + fechaLarga(x.fechaLimite) : 'la retiré') + '. ' + x.motivo; }), t);
+  listaCC('Metas que cambié', P.metas.map(function (x) { return mesG(x.mes) + ': ' + millonesG(x.ventas) + ' en ventas y ' + millonesG(x.utilidad) + ' de utilidad líquida. ' + x.porque; }), t);
+  listaCC('Datos dudosos', P.alertas, t); c.appendChild(t);
+  var t2 = tarjeta('Lo que dijo cada jefe', 'Toca un nombre para ver su informe. El valor es el que firmó el auditor.');
+  R.jefes.forEach(function (j) {
+    var d = el('details', 'cc-experto'); d.appendChild(el('summary', null, j.nombre + (j.informe ? '' : ' — no terminó')));
+    if (!j.informe) d.appendChild(el('p', null, j.error || '')); else {
+      d.appendChild(el('p', null, j.informe.resumen));
+      listaCC('Hallazgos', j.informe.hallazgos.map(function (h) { return h.titulo + ': ' + h.detalle; }), d);
+      listaCC('Propuestas', j.informe.propuestas.map(function (p) { var a = R.auditor.revisiones.filter(function (x) { return x.propuesta === p.titulo; })[0]; return (p.pais === 'CR' ? '🇨🇷 ' : '') + p.titulo + ': ' + p.porque + (a ? ' — Auditor: ' + a.veredicto + '. ' + a.porque : ''); }), d);
+      listaCC('No hacer', j.informe.noHacer, d);
     }
-    t3.appendChild(det);
+    t2.appendChild(d);
   });
-  c.appendChild(t3);
-  var H = (K.historial || []).filter(function (h) { return h.fecha !== R.fecha; });
-  if (H.length) {
-    var t4 = tarjeta('Reuniones anteriores', null);
-    t4.appendChild(tabla(['Fecha', 'Misiones de este país', 'Primera'], H.slice().reverse().map(function (h) { var m = h.misiones.filter(function (x) { return x.pais === cod; }); return [fechaLarga(h.fecha), n(m.length), m[0] ? m[0].titulo : '—']; }), [1]));
-    c.appendChild(t4);
-  }
+  var da = el('details', 'cc-experto'); da.appendChild(el('summary', null, 'Auditor')); da.appendChild(el('p', null, R.auditor.resumen)); listaCC('Datos dudosos', R.auditor.datosDudosos, da); t2.appendChild(da);
+  c.appendChild(t2);
+  var H = (gteReu.historial || []).filter(function (h) { return h.fecha !== R.fecha; }).reverse();
+  if (H.length) { var t3 = tarjeta('Reuniones anteriores', null); H.forEach(function (h) { var d = el('details', 'cc-experto'); d.appendChild(el('summary', null, fechaLarga(h.fecha))); d.appendChild(el('p', null, h.mensaje)); listaCC('Misiones', h.misiones, d); t3.appendChild(d); }); c.appendChild(t3); }
 }
 function pintarModeloCC(c) {
   var cfg = cc.config, pa = cc.pais;
@@ -4071,7 +4123,8 @@ var A=[
  {id:'precierre-cr',n:'Precierre CR',p:'Costa Rica',s:'ven',q:'Ventas y publicidad de Costa Rica',v:'Precierre',w:'nube',f:'cierre-tarde.yml'},
  {id:'predictivo',n:'Predictivo',p:'Colombia',s:'ven',q:'Proyecta la utilidad y propone misiones',v:'CentroControl',w:'nube',f:'cierre-tarde.yml',dep:['precierre','precierre-cr']},
  {id:'predictivo-cr',n:'Predictivo CR',p:'Costa Rica',s:'ven',q:'Proyecta la utilidad de Costa Rica',v:'CentroControl',w:'nube',f:'cierre-tarde.yml',dep:['predictivo']},
- {id:'consejo',n:'Consejo de expertos',p:'Colombia',s:'ven',q:'Reunión semanal de expertos con IA',v:'CentroControl',w:'pc',cron:'0 2 * * 1'},
+ {id:'gerente',n:'Gerente',p:'Colombia y Costa Rica',s:'ven',q:'Sigue la meta del mes y tus misiones',v:'CentroControl',w:'nube',f:'cierre-tarde.yml',dep:['predictivo-cr']},
+ {id:'consejo',n:'Reunión del gerente',p:'Colombia y Costa Rica',s:'ven',q:'Pone las misiones y la meta los domingos',v:'CentroControl',w:'pc',cron:'0 2 * * 1'},
  {id:'publicidad-wp',n:'Publicidad WP',p:'Colombia',s:'ven',q:'Rentabilidad de las campañas a WhatsApp',v:'PublicidadWP',w:'nube',f:'publicidad-wp.yml'},
  {id:'radar-effichat',n:'Radar Effichat',p:'Colombia',s:'ven',q:'Mide la atención por chat',v:'Radar',w:'pc',cron:'0 17 * * 2,3'},
  {id:'dashboard-abc',n:'Dashboard ABC',p:'Colombia',s:'inv',q:'Clasifica los productos A, B y C',v:'Dashboard',w:'nube',f:'dashboard-abc.yml'},

@@ -2892,7 +2892,7 @@ function pintarCreacionGuias() {
   if (x.estado === 'en curso') c.appendChild(el('div', 'alerta', 'La corrida no terminó (se cerró antes de acabar). Lo que alcanzó a hacer está abajo.'));
   var rem = [], noConv = [];
   (x.pasos || []).forEach(function (p) { p.remisiones.forEach(function (r) { rem.push({ p: p, r: r }); }); (p.noConvertidas || []).forEach(function (f) { noConv.push({ p: p, f: f }); }); });
-  var conGuia = rem.filter(function (z) { return z.r.guia; }), sinGuia = rem.filter(function (z) { return !z.r.guia; });
+  var conGuia = rem.filter(function (z) { return z.r.guia; }), sinGuia = rem.filter(function (z) { return !z.r.guia && !z.r.revisar; });
   var flete = conGuia.reduce(function (a, z) { return a + (z.r.flete || 0); }, 0);
   var k = el('div', 'kpis');
   k.appendChild(kpi(n(rem.length), 'Remisiones creadas', dineroCG(rem.reduce(function (a, z) { return a + (z.r.total || 0); }, 0))));
@@ -2901,10 +2901,19 @@ function pintarCreacionGuias() {
   if (!cr) {
     k.appendChild(kpi(n((x.relaciones || []).length), 'Relaciones de despacho', n((x.relaciones || []).reduce(function (a, r) { return a + (r.documentos || 0); }, 0)) + ' documentos'));
     if (x.dexter) k.appendChild(kpi(n(x.dexter.length), 'A DEXTER (Valle)', 'Pedidos creados con PW'));
+    if (x.revisarDireccion) k.appendChild(kpi(n(x.revisarDireccion.length), 'Revisar dirección', 'Menciona una transportadora'));
     if (x.altoValor) k.appendChild(kpi(n(x.altoValor.length), 'Más de $400.000', 'Contraentrega: contactar al cliente'));
     k.appendChild(kpi(n((x.recolecciones || []).length), 'Recolecciones', n((x.recolecciones || []).reduce(function (a, r) { return a + (r.guias || 0); }, 0)) + ' guías'));
   }
   c.appendChild(k);
+  // La dirección menciona una transportadora (2026-12-24): sin guía, para que Dany la revise
+  if (!cr && (x.revisarDireccion || []).length) {
+    var tv = tarjeta('Guías pendientes por revisar: la dirección menciona una transportadora (' + n(x.revisarDireccion.length) + ')', 'La remisión ya está creada, pero el agente no le hace guía. Queda en la ubicación PENDIENTE GUIA de Effi y sale aquí en cada corrida hasta que le hagas la guía a mano.');
+    tv.appendChild(tabla(['Remisión', 'Fecha', 'Menciona', 'Dirección', 'Ciudad', 'Cliente', 'Teléfono', 'Por cobrar'], x.revisarDireccion.map(function (a) {
+      return [a.remision, a.fecha || '—', a.menciona, a.direccion + (a.aviso ? ' (' + a.aviso + ')' : ''), a.ciudad || '—', a.cliente || '—', a.telefono || '—', dineroCG(a.porCobrar || 0)];
+    }), [7]));
+    c.appendChild(tv);
+  }
   // Contraentrega de más de $400.000 (2026-12-16): no se generan; contactar al cliente
   if (!cr && (x.altoValor || []).length) {
     var ta = tarjeta('Contraentrega de más de $400.000: contactar al cliente (' + n(x.altoValor.length) + ')', 'Contraentrega o paga al recibir con más de $400.000 por cobrar: el agente no las convierte, no les hace guía ni las pasa a DEXTER. Siguen vigentes en Effi y salen aquí en cada corrida hasta que se gestionen a mano.');

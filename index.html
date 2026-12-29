@@ -899,7 +899,7 @@ function rgGrupo(titulo, nota, lista, tipo) {
 }
 
 // ---------- Alerta de guías (2026-12-28) ----------
-// Guías con 3 días o más sin cambiar de estado (lunes a sábado, sin festivos). Se copian para la asesora las que no tienen "Ya la reporté".
+// Guías con 3 días o más sin cambiar de estado (Colombia: lunes a sábado; Costa Rica: lunes a viernes; sin festivos). Se copian para la asesora las que no tienen "Ya la reporté".
 // Si pasan otros 3 días y la guía sigue quieta, el servidor le quita la marca y vuelve a la lista; cada reporte queda en el historial.
 // Colombia y Costa Rica: mismos botones de país que Gestión de novedades; cada país tiene su lista y su historial.
 var ag = null, agPais = 'CO', agTr = '', agQ = '', agOcupado = false, agCopiadas = null;
@@ -939,7 +939,7 @@ function pintarAlertaGuias() {
   document.getElementById('avisoAlertaGuias').style.display = 'none';
   c.style.display = 'block';
   c.appendChild(el('h1', null, 'Alerta de guías · ' + (agPais === 'CR' ? 'Costa Rica' : 'Colombia')));
-  c.appendChild(el('div', 'sub', 'Guías que llevan ' + ag.diasPlazo + ' días o más sin cambiar de estado. Cuentan de lunes a sábado, sin domingos ni ' + (agPais === 'CR' ? 'feriados de Costa Rica' : 'festivos') + '. Se revisan las que están en: ' + ag.estados.join(', ') + '. Cuando la guía se mueve, sale sola de aquí.'));
+  c.appendChild(el('div', 'sub', 'Guías que llevan ' + ag.diasPlazo + ' días o más sin cambiar de estado. Cuentan de lunes a ' + (agPais === 'CR' ? 'viernes, sin sábados, domingos ni feriados de Costa Rica' : 'sábado, sin domingos ni festivos') + '. Se revisan las que están en: ' + ag.estados.join(', ') + '. Cuando la guía se mueve, sale sola de aquí.'));
   c.appendChild(el('div', 'nota', 'Corre ' + ag.programacion + ' Datos de Effi del ' + rgFecha(ag.generadoEn) + '.'));
   var corr = ag.corridas || [], ult = corr[corr.length - 1];
   if (ult && ult.estado === 'error') c.appendChild(el('div', 'alerta', 'La última corrida falló (' + rgFecha(ult.fecha) + '): ' + (ult.error || '') + '. Se muestran los datos anteriores.'));

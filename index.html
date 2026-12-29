@@ -143,6 +143,7 @@ window.google = { script: { get run() { return (function hacer(ok, mal) {
   .rg-nuevo { color:var(--mal); font-weight:600; }
   .rg-check { text-align:center; }
   .rg-reportada { min-width:180px; }
+  .ag-hist { min-width:200px; }
   .rg-reportada input[type=date], .rg-reportada input[type=text] { display:block; width:100%; box-sizing:border-box; margin-top:4px; padding:4px 6px; font:inherit; font-size:12px; border:1px solid var(--borde); border-radius:6px; }
   .cartera-filtros { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
   .cartera-filtros button { font:inherit; font-size:13px; padding:5px 12px; border:1px solid var(--borde); border-radius:20px; background:var(--superficie); cursor:pointer; }
@@ -286,6 +287,7 @@ window.google = { script: { get run() { return (function hacer(ok, mal) {
       <button id="navPyG">P&amp;G</button>
       <button id="navActualizaStock">Actualiza stock</button>
       <button id="navReporteGuias">Reporte de guías</button>
+      <button id="navAlertaGuias">Alerta de guías</button>
       <button id="navNovOper">Novedades de operación</button>
     </nav>
     <div class="perfil" id="perfil" style="display:none"><span id="nombrePerfil"></span> · <a href="#" id="salir" style="color:#cfd6e4">Salir</a></div>
@@ -363,6 +365,10 @@ window.google = { script: { get run() { return (function hacer(ok, mal) {
       <div class="aviso" id="avisoReporteGuias">Cargando el reporte de guías...</div>
       <div class="contenido" id="contenidoReporteGuias" style="display:none"></div>
     </section>
+    <section class="vista" id="vistaAlertaGuias">
+      <div class="aviso" id="avisoAlertaGuias">Cargando la alerta de guías...</div>
+      <div class="contenido" id="contenidoAlertaGuias" style="display:none"></div>
+    </section>
     <section class="vista" id="vistaActualizaStock">
       <div class="modulos" id="cuentaActualizaStock" style="margin-bottom:6px">
         <button data-cuenta="sas" class="activo">Mercado Libre SAS</button><button data-cuenta="simple">Mercado Libre Simple</button><button data-cuenta="exito-sas">Éxito SAS</button><button data-cuenta="exito-simple">Éxito Simple</button><button data-cuenta="dropi">Dropi</button>
@@ -430,7 +436,7 @@ window.google = { script: { get run() { return (function hacer(ok, mal) {
   </main>
 
 <script>
-var cargado = {}, sesion = null, VISTAS = ['Oficina', 'Dashboard', 'Mono', 'Radar', 'Addi', 'Transp', 'Compras', 'BajaRot', 'Precierre', 'Cartera', 'AuditorNov', 'IngEgr', 'GestionNov', 'CreacionGuias', 'IngresosEffi', 'PublicidadWP', 'CentroControl', 'PyG', 'ActualizaStock', 'ReporteGuias', 'NovOper'];
+var cargado = {}, sesion = null, VISTAS = ['Oficina', 'Dashboard', 'Mono', 'Radar', 'Addi', 'Transp', 'Compras', 'BajaRot', 'Precierre', 'Cartera', 'AuditorNov', 'IngEgr', 'GestionNov', 'CreacionGuias', 'IngresosEffi', 'PublicidadWP', 'CentroControl', 'PyG', 'ActualizaStock', 'ReporteGuias', 'AlertaGuias', 'NovOper'];
 
 // Cada llamada al servidor lleva el PIN; el servidor revisa que el perfil tenga acceso a lo que pide.
 function llamar(funcion, argumento) {
@@ -497,7 +503,7 @@ function abrir(vista) {
   });
   // En celular la barra de pestañas se desliza: la pestaña abierta queda a la vista.
   var bt = document.getElementById('nav' + vista); if (bt.scrollIntoView && innerWidth <= 700) bt.scrollIntoView({ block: 'nearest', inline: 'center' });
-  if (!cargado[vista]) { cargado[vista] = true; ({ Dashboard: cargarDashboard, Mono: cargarMono, Radar: cargarRadar, Addi: cargarAddi, Transp: cargarTransp, Compras: cargarCompras, BajaRot: cargarBajaRot, Precierre: cargarPrecierre, Cartera: cargarCartera, AuditorNov: cargarAuditorNov, IngEgr: cargarIngEgr, GestionNov: cargarGestionNov, CreacionGuias: cargarCreacionGuias, IngresosEffi: cargarIngresosEffi, PublicidadWP: cargarPublicidadWP, CentroControl: cargarCentroControl, PyG: cargarPyG, ActualizaStock: cargarActualizaStock, ReporteGuias: cargarReporteGuias, Oficina: cargarOficina, NovOper: cargarNovOper })[vista](); }
+  if (!cargado[vista]) { cargado[vista] = true; ({ Dashboard: cargarDashboard, Mono: cargarMono, Radar: cargarRadar, Addi: cargarAddi, Transp: cargarTransp, Compras: cargarCompras, BajaRot: cargarBajaRot, Precierre: cargarPrecierre, Cartera: cargarCartera, AuditorNov: cargarAuditorNov, IngEgr: cargarIngEgr, GestionNov: cargarGestionNov, CreacionGuias: cargarCreacionGuias, IngresosEffi: cargarIngresosEffi, PublicidadWP: cargarPublicidadWP, CentroControl: cargarCentroControl, PyG: cargarPyG, ActualizaStock: cargarActualizaStock, ReporteGuias: cargarReporteGuias, AlertaGuias: cargarAlertaGuias, Oficina: cargarOficina, NovOper: cargarNovOper })[vista](); }
   // Los módulos del Precierre comparten el período y los filtros: el elegido se repinta al volver a la pestaña.
   else if (vista === 'Precierre' && vp.datos) PINTAR_MODULO[moduloPC]();
 }
@@ -516,6 +522,7 @@ document.getElementById('navCentroControl').addEventListener('click', function (
 document.getElementById('navPyG').addEventListener('click', function () { abrir('PyG'); });
 document.getElementById('navActualizaStock').addEventListener('click', function () { abrir('ActualizaStock'); });
 document.getElementById('navReporteGuias').addEventListener('click', function () { abrir('ReporteGuias'); });
+document.getElementById('navAlertaGuias').addEventListener('click', function () { abrir('AlertaGuias'); });
 document.getElementById('navNovOper').addEventListener('click', function () { abrir('NovOper'); });
 document.getElementById('navOficina').addEventListener('click', function () { abrir('Oficina'); });
 [].forEach.call(document.querySelectorAll('#modReporteGuias button'), function (b) { b.addEventListener('click', function () { rgMod = b.getAttribute('data-mod'); rgSel = {}; [].forEach.call(document.querySelectorAll('#modReporteGuias button'), function (x) { x.classList.toggle('activo', x === b); }); if (rg) pintarReporteGuias(); }); });
@@ -885,6 +892,150 @@ function rgGrupo(titulo, nota, lista, tipo) {
   });
   tb.appendChild(cu); caja.appendChild(tb); t.appendChild(caja);
   return t;
+}
+
+// ---------- Alerta de guías (2026-12-28) ----------
+// Guías con 3 días o más sin cambiar de estado (lunes a sábado, sin festivos). Se copian para la asesora las que no tienen "Ya la reporté".
+// Si pasan otros 3 días y la guía sigue quieta, el servidor le quita la marca y vuelve a la lista; cada reporte queda en el historial.
+var ag = null, agTr = '', agQ = '', agOcupado = false, agCopiadas = null;
+function cargarAlertaGuias() {
+  llamar('obtenerAlertaGuias').then(function (r) { ag = r; pintarAlertaGuias(); })
+    .catch(function (e) { cargado.AlertaGuias = false; mostrarError('avisoAlertaGuias', e); });
+}
+function agMarcar(dato) {
+  if (agOcupado) return;
+  agOcupado = true; pintarAlertaGuias();
+  llamar('marcarAlertaGuia', dato)
+    .then(function (r) { ag = r; agOcupado = false; if (dato.accion === 'reportar') agCopiadas = null; pintarAlertaGuias(); })
+    .catch(function (e) { agOcupado = false; pintarAlertaGuias(); alert('No se pudo guardar: ' + (e && e.message ? e.message : e)); });
+}
+function agDias(x) { return n(x) + (x === 1 ? ' día' : ' días'); }
+function agMensaje(guias) {
+  var t = 'Hola, por favor ayúdanos a revisar estas guías: llevan ' + ag.diasPlazo + ' días o más sin cambiar de estado (MAKIVO).\n', por = {}, orden = [];
+  guias.forEach(function (g) { if (!por[g.tr]) { por[g.tr] = []; orden.push(g.tr); } por[g.tr].push(g); });
+  orden.sort().forEach(function (tr) {
+    t += '\n' + tr + ' (' + por[tr].length + ')\n';
+    por[tr].forEach(function (g, i) {
+      var u = g.h[g.h.length - 1];
+      t += (i + 1) + '. Guía ' + (g.guia || 'sin número') + ' · ' + (g.estado || g.global) + ' · sin moverse desde el ' + fechaLarga(g.ultimo.slice(0, 10)) + ' (' + agDias(g.dias) + ')' +
+        ' · destino ' + (g.ciudad || '—') + (u ? ' · ya reportada el ' + fechaLarga(u.d) : '') + '\n';
+    });
+  });
+  return t + '\nGracias.';
+}
+function agCoincide(g, q) {
+  q = q.trim().toLowerCase();
+  var t = [g.guia, g.num, g.remision, g.tr, g.estado].join(' ').toLowerCase();
+  return t.indexOf(q) !== -1 || (/^[\d\s]+$/.test(q) && t.indexOf(q.replace(/\s+/g, '')) !== -1);
+}
+function pintarAlertaGuias() {
+  var c = document.getElementById('contenidoAlertaGuias');
+  c.innerHTML = '';
+  document.getElementById('avisoAlertaGuias').style.display = 'none';
+  c.style.display = 'block';
+  c.appendChild(el('h1', null, 'Alerta de guías'));
+  c.appendChild(el('div', 'sub', 'Guías que llevan ' + ag.diasPlazo + ' días o más sin cambiar de estado. Cuentan de lunes a sábado, sin domingos ni festivos. Se revisan las que están en: ' + ag.estados.join(', ') + '. Cuando la guía se mueve, sale sola de aquí.'));
+  c.appendChild(el('div', 'nota', 'Corre ' + ag.programacion + ' Datos de Effi del ' + rgFecha(ag.generadoEn) + '.'));
+  var corr = ag.corridas || [], ult = corr[corr.length - 1];
+  if (ult && ult.estado === 'error') c.appendChild(el('div', 'alerta', 'La última corrida falló (' + rgFecha(ult.fecha) + '): ' + (ult.error || '') + '. Se muestran los datos anteriores.'));
+  if (Date.now() - new Date(ag.generadoEn.replace(' ', 'T') + ':00-05:00').getTime() > 3 * 864e5)
+    c.appendChild(el('div', 'alerta', 'Los datos tienen más de 3 días: revisa que el agente esté corriendo.'));
+  var alerta = ag.guias.filter(function (g) { return g.alerta; });
+  var pend = alerta.filter(function (g) { return !g.reportada; }), rep = alerta.filter(function (g) { return g.reportada; });
+  var otra = pend.filter(function (g) { return g.h.length; }).length;
+  var k = el('div', 'kpis');
+  k.appendChild(kpi(n(pend.length), 'Por reportar', otra ? n(otra) + ' para volver a reportar' : 'sin reporte vigente'));
+  k.appendChild(kpi(n(rep.length), 'Ya reportadas', 'esperando que se muevan'));
+  k.appendChild(kpi(n(ag.guias.length), 'Revisadas', 'guías en camino'));
+  c.appendChild(k);
+  // Filtro por transportadora: cada una tiene su asesora
+  var cu = {}; alerta.forEach(function (g) { cu[g.tr] = (cu[g.tr] || 0) + 1; });
+  if (agTr && !cu[agTr]) agTr = '';
+  var f = el('div', 'modulos'); f.id = 'agFiltro'; f.style.margin = '0 0 12px';
+  [''].concat(Object.keys(cu).sort()).forEach(function (tr) {
+    var b = el('button', tr === agTr ? 'activo' : null, (tr || 'Todas') + ' (' + n(tr ? cu[tr] : alerta.length) + ')');
+    b.addEventListener('click', function () { agTr = tr; pintarAlertaGuias(); });
+    f.appendChild(b);
+  });
+  c.appendChild(f);
+  var cb = el('div', 'rg-buscar'), q = el('input');
+  q.type = 'search'; q.id = 'agQ'; q.placeholder = 'Buscar por número de guía, remisión o estado…'; q.value = agQ; q.setAttribute('aria-label', 'Buscar una guía');
+  cb.appendChild(q); c.appendChild(cb);
+  var caja = el('div'); caja.id = 'agGrupos'; c.appendChild(caja);
+  q.addEventListener('input', function () { agQ = q.value; agPintarGrupos(caja, pend, rep); });
+  agPintarGrupos(caja, pend, rep);
+}
+function agPintarGrupos(c, pend, rep) {
+  c.innerHTML = '';
+  var busca = agQ.trim(), ver = function (l) { return l.filter(function (g) { return (!agTr || g.tr === agTr) && (!busca || agCoincide(g, busca)); }); };
+  pend = ver(pend); rep = ver(rep);
+  // Al buscar también salen las que no están en alerta, para poder ver su historial
+  var resto = busca ? ver(ag.guias.filter(function (g) { return !g.alerta; })) : [];
+  if (busca && !pend.length && !rep.length && !resto.length) {
+    c.appendChild(el('div', 'alerta', 'No está entre las guías revisadas' + (agTr ? ' de ' + agTr : '') + '. Puede que ya se haya entregado o devuelto, o que siga en "Generada".')); return;
+  }
+  if (!busca || pend.length) c.appendChild(agGrupo('Por reportar', 'Copia el mensaje, envíaselo a la asesora y marca las guías como reportadas.', pend, 'pend'));
+  if (!busca || rep.length) c.appendChild(agGrupo('Ya reportadas', 'Si pasan ' + ag.diasPlazo + ' días desde el reporte y la guía sigue quieta, se le quita la marca y vuelve a "Por reportar".', rep, 'rep'));
+  if (resto.length) c.appendChild(agGrupo('Sin alerta', 'Todavía no cumplen ' + ag.diasPlazo + ' días sin moverse.', resto, 'resto'));
+}
+function agGrupo(titulo, nota, lista, tipo) {
+  var t = tarjeta(titulo + ' (' + n(lista.length) + ')', nota);
+  if (!lista.length) { t.appendChild(el('div', 'vacio', 'Ninguna.')); return t; }
+  if (tipo === 'pend') {
+    var a = el('div', 'rg-acciones'), bc = el('button', 'principal', 'Copiar para la asesora (' + n(lista.length) + ')');
+    bc.addEventListener('click', function () {
+      rgCopiar(agMensaje(lista), bc);
+      agCopiadas = lista.map(function (g) { return g.k; }); agBotonMarcar(bm, nt);
+    });
+    // Solo marca las que se copiaron, aunque después se cambie el filtro o la búsqueda.
+    var bm = el('button'), nt = el('input'); nt.type = 'text'; nt.maxLength = 200; nt.placeholder = 'Nota (opcional)'; nt.setAttribute('aria-label', 'Nota del reporte');
+    bm.addEventListener('click', function () { if (agCopiadas) agMarcar({ claves: agCopiadas, accion: 'reportar', n: nt.value }); });
+    a.appendChild(bc); a.appendChild(nt); a.appendChild(bm); agBotonMarcar(bm, nt); t.appendChild(a);
+  }
+  var caja = el('div', 'tabla'), tb = el('table'), th = el('thead'), fr = el('tr');
+  ['Guía', 'Transportadora', 'Estado', 'Último movimiento', 'Días quieta', 'Destino', 'Historial de reportes'].concat(tipo === 'resto' ? [] : ['Ya la reporté'])
+    .forEach(function (x) { fr.appendChild(el('th', x === 'Días quieta' ? 'num' : null, x)); });
+  th.appendChild(fr); tb.appendChild(th);
+  var cu = el('tbody');
+  lista.forEach(function (g) {
+    var tr = el('tr', tipo === 'pend' && g.h.length ? 'rg-seguir' : null), td = el('td');
+    td.appendChild(el('div', null, g.guia || 'sin número')); td.appendChild(el('div', 'nota', g.remision || g.num)); tr.appendChild(td);
+    tr.appendChild(el('td', null, g.tr));
+    td = el('td'); td.appendChild(el('div', null, g.estado || '—')); td.appendChild(el('div', 'nota', g.global)); tr.appendChild(td);
+    tr.appendChild(el('td', null, rgFecha(g.ultimo)));
+    tr.appendChild(el('td', 'num', n(g.dias)));
+    tr.appendChild(el('td', null, g.ciudad || '—'));
+    td = el('td', 'ag-hist');
+    if (tipo === 'pend' && g.h.length) td.appendChild(el('div', 'rg-aviso', '⏰ Volver a reportar'));
+    if (!g.h.length) td.appendChild(el('span', 'nota', '—'));
+    g.h.slice().reverse().forEach(function (r) {
+      td.appendChild(el('div', 'nota', fechaLarga(r.d) + ' · ' + r.p + (r.n ? ' · ' + r.n : '') + ' (' + (r.e || '—') + ', ' + agDias(r.q) + ')'));
+    });
+    tr.appendChild(td);
+    if (tipo !== 'resto') tr.appendChild(agCasilla(g));
+    cu.appendChild(tr);
+  });
+  tb.appendChild(cu); caja.appendChild(tb); t.appendChild(caja);
+  return t;
+}
+function agBotonMarcar(b, nota) {
+  var x = agCopiadas ? agCopiadas.length : 0;
+  b.textContent = x ? 'Ya las envié: marcar ' + (x === 1 ? 'esa guía' : 'esas ' + n(x)) : 'Ya las envié: marcar';
+  b.disabled = nota.disabled = agOcupado || !x;
+  b.title = x ? '' : 'Primero copia el mensaje';
+}
+function agCasilla(g) {
+  var td = el('td', 'rg-reportada'), ch = el('input'), u = g.reportada ? g.h[g.h.length - 1] : null;
+  ch.type = 'checkbox'; ch.checked = !!u; ch.disabled = agOcupado; ch.setAttribute('aria-label', 'Ya reporté la guía ' + g.guia);
+  ch.addEventListener('change', function () { agMarcar({ claves: [g.k], accion: ch.checked ? 'reportar' : 'quitar' }); });
+  td.appendChild(ch);
+  if (u) {
+    var fe = el('input'), tx = el('input'), guardar = function () { if (fe.value) agMarcar({ claves: [g.k], accion: 'editar', d: fe.value, n: tx.value }); };
+    fe.type = 'date'; fe.value = u.d; fe.max = ag.hoy; fe.title = 'Fecha del reporte'; tx.type = 'text'; tx.value = u.n || ''; tx.placeholder = 'Escribe aquí una nota'; tx.maxLength = 200;
+    fe.disabled = tx.disabled = agOcupado; fe.addEventListener('change', guardar); tx.addEventListener('change', guardar);
+    td.appendChild(fe); td.appendChild(tx);
+  }
+  return td;
 }
 
 // ---------- Dashboard ABC ----------
@@ -3842,6 +3993,7 @@ var A=[
  {id:'creacion-guias',n:'Creación de guía',p:'Colombia',s:'log',q:'Convierte las órdenes en guías y programa recolecciones',v:'CreacionGuias',w:'nube',f:'creacion-guias.yml'},
  {id:'creacion-guias-cr',n:'Creación de guía CR',p:'Costa Rica',s:'log',q:'Convierte las órdenes de Costa Rica en guías',v:'CreacionGuias',w:'nube',f:'creacion-guias-cr.yml'},
  {id:'reporte-guias',n:'Reporte de guías',p:'Colombia',s:'log',q:'Arma las guías que hay que reportar a Effi',v:'ReporteGuias',w:'nube',f:'reporte-guias.yml'},
+ {id:'alerta-guias',n:'Alerta de guías',p:'Colombia',s:'log',q:'Encuentra las guías que llevan días sin moverse',v:'AlertaGuias',w:'nube',f:'alerta-guias.yml'},
  {id:'ranking-transportadoras',n:'Ranking de transportadoras',p:'Colombia',s:'log',q:'Elige la mejor transportadora por ciudad',v:'Transp',w:'nube',f:'ranking-transportadoras.yml'},
  {id:'auditor-novedades',n:'Auditor novedades',p:'Colombia',s:'log',q:'Revisa cómo se solucionan las novedades',v:'AuditorNov',w:'nube',f:'auditor-novedades.yml'},
  {id:'auditor-novedades-cr',n:'Auditor novedades CR',p:'Costa Rica',s:'log',q:'Revisa las novedades de Costa Rica',v:'AuditorNov',w:'nube',f:'auditor-novedades-cr.yml'},

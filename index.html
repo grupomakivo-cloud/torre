@@ -288,6 +288,7 @@ window.google = { script: { get run() { return (function hacer(ok, mal) {
       <button id="navActualizaStock">Actualiza stock</button>
       <button id="navReporteGuias">Reporte de guías</button>
       <button id="navAlertaGuias">Alerta de guías</button>
+      <button id="navPreciosFletes">Precios fletes</button>
       <button id="navNovOper">Novedades de operación</button>
     </nav>
     <div class="perfil" id="perfil" style="display:none"><span id="nombrePerfil"></span> · <a href="#" id="salir" style="color:#cfd6e4">Salir</a></div>
@@ -372,6 +373,10 @@ window.google = { script: { get run() { return (function hacer(ok, mal) {
       <div class="aviso" id="avisoAlertaGuias">Cargando la alerta de guías...</div>
       <div class="contenido" id="contenidoAlertaGuias" style="display:none"></div>
     </section>
+    <section class="vista" id="vistaPreciosFletes">
+      <div class="aviso" id="avisoPreciosFletes">Cargando los precios de fletes...</div>
+      <div class="contenido" id="contenidoPreciosFletes" style="display:none"></div>
+    </section>
     <section class="vista" id="vistaActualizaStock">
       <div class="modulos" id="cuentaActualizaStock" style="margin-bottom:6px">
         <button data-cuenta="sas" class="activo">Mercado Libre SAS</button><button data-cuenta="simple">Mercado Libre Simple</button><button data-cuenta="exito-sas">Éxito SAS</button><button data-cuenta="exito-simple">Éxito Simple</button><button data-cuenta="dropi">Dropi</button>
@@ -439,7 +444,7 @@ window.google = { script: { get run() { return (function hacer(ok, mal) {
   </main>
 
 <script>
-var cargado = {}, sesion = null, VISTAS = ['Oficina', 'Dashboard', 'Mono', 'Radar', 'Addi', 'Transp', 'Compras', 'BajaRot', 'Precierre', 'Cartera', 'AuditorNov', 'IngEgr', 'GestionNov', 'CreacionGuias', 'IngresosEffi', 'PublicidadWP', 'CentroControl', 'PyG', 'ActualizaStock', 'ReporteGuias', 'AlertaGuias', 'NovOper'];
+var cargado = {}, sesion = null, VISTAS = ['Oficina', 'Dashboard', 'Mono', 'Radar', 'Addi', 'Transp', 'Compras', 'BajaRot', 'Precierre', 'Cartera', 'AuditorNov', 'IngEgr', 'GestionNov', 'CreacionGuias', 'IngresosEffi', 'PublicidadWP', 'CentroControl', 'PyG', 'ActualizaStock', 'ReporteGuias', 'AlertaGuias', 'PreciosFletes', 'NovOper'];
 
 // Cada llamada al servidor lleva el PIN; el servidor revisa que el perfil tenga acceso a lo que pide.
 function llamar(funcion, argumento) {
@@ -506,7 +511,7 @@ function abrir(vista) {
   });
   // En celular la barra de pestañas se desliza: la pestaña abierta queda a la vista.
   var bt = document.getElementById('nav' + vista); if (bt.scrollIntoView && innerWidth <= 700) bt.scrollIntoView({ block: 'nearest', inline: 'center' });
-  if (!cargado[vista]) { cargado[vista] = true; ({ Dashboard: cargarDashboard, Mono: cargarMono, Radar: cargarRadar, Addi: cargarAddi, Transp: cargarTransp, Compras: cargarCompras, BajaRot: cargarBajaRot, Precierre: cargarPrecierre, Cartera: cargarCartera, AuditorNov: cargarAuditorNov, IngEgr: cargarIngEgr, GestionNov: cargarGestionNov, CreacionGuias: cargarCreacionGuias, IngresosEffi: cargarIngresosEffi, PublicidadWP: cargarPublicidadWP, CentroControl: cargarCentroControl, PyG: cargarPyG, ActualizaStock: cargarActualizaStock, ReporteGuias: cargarReporteGuias, AlertaGuias: cargarAlertaGuias, Oficina: cargarOficina, NovOper: cargarNovOper })[vista](); }
+  if (!cargado[vista]) { cargado[vista] = true; ({ Dashboard: cargarDashboard, Mono: cargarMono, Radar: cargarRadar, Addi: cargarAddi, Transp: cargarTransp, Compras: cargarCompras, BajaRot: cargarBajaRot, Precierre: cargarPrecierre, Cartera: cargarCartera, AuditorNov: cargarAuditorNov, IngEgr: cargarIngEgr, GestionNov: cargarGestionNov, CreacionGuias: cargarCreacionGuias, IngresosEffi: cargarIngresosEffi, PublicidadWP: cargarPublicidadWP, CentroControl: cargarCentroControl, PyG: cargarPyG, ActualizaStock: cargarActualizaStock, ReporteGuias: cargarReporteGuias, AlertaGuias: cargarAlertaGuias, PreciosFletes: cargarPreciosFletes, Oficina: cargarOficina, NovOper: cargarNovOper })[vista](); }
   // Los módulos del Precierre comparten el período y los filtros: el elegido se repinta al volver a la pestaña.
   else if (vista === 'Precierre' && vp.datos) PINTAR_MODULO[moduloPC]();
 }
@@ -525,6 +530,7 @@ document.getElementById('navCentroControl').addEventListener('click', function (
 document.getElementById('navPyG').addEventListener('click', function () { abrir('PyG'); });
 document.getElementById('navActualizaStock').addEventListener('click', function () { abrir('ActualizaStock'); });
 document.getElementById('navReporteGuias').addEventListener('click', function () { abrir('ReporteGuias'); });
+document.getElementById('navPreciosFletes').addEventListener('click', function () { abrir('PreciosFletes'); });
 document.getElementById('navAlertaGuias').addEventListener('click', function () { abrir('AlertaGuias'); });
 [].forEach.call(document.querySelectorAll('#paisAlertaGuias button'), function (b) { b.addEventListener('click', function () { cambiarPaisAG(b.getAttribute('data-pais')); }); });
 document.getElementById('navNovOper').addEventListener('click', function () { abrir('NovOper'); });
@@ -1041,6 +1047,44 @@ function agCasilla(g) {
     td.appendChild(fe); td.appendChild(tx);
   }
   return td;
+}
+
+// ---------- Precios fletes (2026-12-28) ----------
+// Promedio del flete de las guías con recaudo de los últimos 3 meses, por cortes del valor de recaudo. Lo calcula el agente el último día del mes.
+function cargarPreciosFletes() {
+  llamar('obtenerArchivo', 'PreciosFletes').then(function (r) { pintarPreciosFletes(JSON.parse(r.contenido)); })
+    .catch(function (e) { cargado.PreciosFletes = false; mostrarError('avisoPreciosFletes', e); });
+}
+function pfMes(m) { return ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'][Number(m.slice(5, 7)) - 1] + ' ' + m.slice(0, 4); }
+function pfTabla(cabeza, filas) {
+  var caja = el('div', 'tabla'), tb = el('table'), th = el('thead'), fr = el('tr'), cu = el('tbody');
+  cabeza.forEach(function (x, i) { fr.appendChild(el('th', i ? 'num' : null, x)); });
+  filas.forEach(function (f) { var tr = el('tr'); f.forEach(function (x, i) { var td = el('td', i ? 'num' : null); if (x && x.nodeType) td.appendChild(x); else td.textContent = x; tr.appendChild(td); }); cu.appendChild(tr); });
+  th.appendChild(fr); tb.appendChild(th); tb.appendChild(cu); caja.appendChild(tb); return caja;
+}
+function pintarPreciosFletes(d) {
+  var c = document.getElementById('contenidoPreciosFletes');
+  c.innerHTML = ''; document.getElementById('avisoPreciosFletes').style.display = 'none'; c.style.display = 'block';
+  c.appendChild(el('h1', null, 'Precios fletes'));
+  c.appendChild(el('div', 'sub', 'Precio promedio del flete según el valor de recaudo, con las guías del ' + fechaLarga(d.periodo.desde) + ' al ' + fechaLarga(d.periodo.hasta) + '. No cuentan los domiciliarios propios ni las guías sin recaudo.'));
+  c.appendChild(el('div', 'nota', 'Se calcula el ' + d.programacion + ' Datos de Effi del ' + rgFecha(d.generadoEn) + '.'));
+  var ult = (d.corridas || [])[(d.corridas || []).length - 1];
+  if (ult && ult.estado === 'error') c.appendChild(el('div', 'alerta', 'La última corrida falló (' + rgFecha(ult.fecha) + '): ' + ult.error + '. Se muestran los precios anteriores.'));
+  if (Date.now() - new Date(d.generadoEn.replace(' ', 'T') + ':00-05:00').getTime() > 33 * 864e5) c.appendChild(el('div', 'alerta', 'Los precios tienen más de un mes: revisa que el agente haya corrido.'));
+  d.cortes.forEach(function (x) { if (x.origen === 'falta') c.appendChild(el('div', 'alerta', 'El corte de ' + pesos(x.desde) + ' a ' + pesos(x.hasta) + ' no tiene guías ni un valor puesto: falta definirlo.')); });
+  var t = tarjeta('Precio por corte', 'Precios redondeados hacia arriba a la centena. Un corte sin guías conserva el valor que tenía hasta que salgan guías en ese rango.');
+  t.appendChild(pfTabla(['Valor de recaudo', 'Precio flete', 'Guías', 'Mínimo', 'Máximo'], d.cortes.map(function (x) {
+    var p = el('div');
+    p.appendChild(el('b', null, x.valor === null ? '—' : pesos(x.valor)));
+    if (x.origen !== 'promedio') p.appendChild(el('div', 'nota', x.origen === 'usuario' ? 'valor puesto a mano' : x.origen === 'anterior' ? 'promedio de ' + pfMes(x.mesValor) : 'sin valor'));
+    return [pesos(x.desde) + ' a ' + pesos(x.hasta), p, n(x.guias), x.guias ? pesos(x.minimo) : '—', x.guias ? pesos(x.maximo) : '—'];
+  })));
+  t.appendChild(el('div', 'nota', n(d.resumen.usadas) + ' guías usadas. Quedaron por fuera ' + n(d.resumen.domiciliariosPropios) + ' de domiciliarios propios y ' + n(d.resumen.sinRecaudo) + ' sin recaudo' + (d.resumen.sinFlete ? ', y ' + n(d.resumen.sinFlete) + ' sin valor de flete' : '') + '.'));
+  c.appendChild(t);
+  var fin = d.cortes[d.cortes.length - 1], a = tarjeta('Recaudos de más de ' + pesos(fin.hasta), 'Se suma al precio del último corte. Es ese precio dividido en ' + d.adicional.partes + ', redondeado hacia arriba a la centena.');
+  a.appendChild(pfTabla(['Valor de recaudo', 'Precio flete'], [['Por cada +' + pesos(d.adicional.cada), el('b', null, d.adicional.valor === null ? '—' : pesos(d.adicional.valor))]]));
+  if (d.resumen.sobreElUltimoCorte) a.appendChild(el('div', 'nota', n(d.resumen.sobreElUltimoCorte) + ' guía(s) del período pasaron de ese valor; no entran en los promedios.'));
+  c.appendChild(a);
 }
 
 // ---------- Dashboard ABC ----------
@@ -4000,6 +4044,7 @@ var A=[
  {id:'reporte-guias',n:'Reporte de guías',p:'Colombia',s:'log',q:'Arma las guías que hay que reportar a Effi',v:'ReporteGuias',w:'nube',f:'reporte-guias.yml'},
  {id:'alerta-guias',n:'Alerta de guías',p:'Colombia',s:'log',q:'Encuentra las guías que llevan días sin moverse',v:'AlertaGuias',w:'nube',f:'alerta-guias.yml'},
  {id:'alerta-guias-cr',n:'Alerta de guías CR',p:'Costa Rica',s:'log',q:'Encuentra las guías quietas de Costa Rica',v:'AlertaGuias',w:'nube',f:'alerta-guias-cr.yml'},
+ {id:'precios-fletes',n:'Precios fletes',p:'Colombia',s:'log',q:'Promedia el flete según el valor de recaudo',v:'PreciosFletes',w:'nube',f:'precios-fletes.yml'},
  {id:'ranking-transportadoras',n:'Ranking de transportadoras',p:'Colombia',s:'log',q:'Elige la mejor transportadora por ciudad',v:'Transp',w:'nube',f:'ranking-transportadoras.yml'},
  {id:'auditor-novedades',n:'Auditor novedades',p:'Colombia',s:'log',q:'Revisa cómo se solucionan las novedades',v:'AuditorNov',w:'nube',f:'auditor-novedades.yml'},
  {id:'auditor-novedades-cr',n:'Auditor novedades CR',p:'Costa Rica',s:'log',q:'Revisa las novedades de Costa Rica',v:'AuditorNov',w:'nube',f:'auditor-novedades-cr.yml'},
@@ -4057,7 +4102,7 @@ function toca(a,c,k){var w=(k+4)%7,primero=habil(k)&&!habil(k-1);
 function citas(a,desde,hasta){var r=[];for(var u=Math.floor((desde+H5)/864e5);u*864e5<=hasta+H5;u++){var d=new Date(u*864e5);a.c.forEach(function(c){if(c.mes.indexOf(d.getUTCMonth()+1)<0)return;var sd=c.d&&c.d.indexOf(d.getUTCDay())>=0,sm=c.dom&&c.dom.indexOf(d.getUTCDate())>=0;if(!((!c.d&&!c.dom)||sd||sm))return;c.h.forEach(function(h){c.m.forEach(function(m){var t=u*864e5+h*36e5+m*6e4-H5;if(t>desde&&t<=hasta&&toca(a,c,Math.floor(t/864e5)))r.push(t)})})})}return r.sort(function(x,y){return x-y})}
 function prox(a){var t=citas(a,ahora.getTime(),ahora.getTime()+70*864e5)[0];return t?new Date(t):null}
 function diasTxt(a,c,at){if(c.nom==='creacion-guias-temprano')return 'sábados y primer día hábil tras un descanso';if(c.nom==='creacion-guias-manana')return 'los demás días hábiles';if(a.id==='radar-effichat')return 'martes (miércoles si el lunes es festivo)';
- if(c.dom)return 'día '+c.dom.join(' y ')+' de cada mes';if(!c.d)return 'todos los días';var d=c.d.map(function(x){return (x+7-at)%7}).sort(),k=d.join('');return k==='0123456'?'todos los días':k==='12345'?'lunes a viernes':k==='123456'?'lunes a sábado':d.map(function(x){return ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][x]}).join(' y ')}
+ if(c.dom&&at&&c.dom.join()==='1')return 'último día de cada mes';if(c.dom)return 'día '+c.dom.join(' y ')+' de cada mes';if(!c.d)return 'todos los días';var d=c.d.map(function(x){return (x+7-at)%7}).sort(),k=d.join('');return k==='0123456'?'todos los días':k==='12345'?'lunes a viernes':k==='123456'?'lunes a sábado':d.map(function(x){return ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][x]}).join(' y ')}
 function horario(a){return a.c.map(function(c){var at=c.h[0]<5?1:0;return c.h.map(function(h){return c.m.map(function(m){return h12(new Date(((h+19)%24*60+m)*6e4))}).join(' y ')}).join(' y ')+', '+diasTxt(a,c,at)})}
 // ---------- estado de cada agente ----------
 function calcular(){

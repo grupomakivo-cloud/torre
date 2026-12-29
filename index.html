@@ -366,6 +366,9 @@ window.google = { script: { get run() { return (function hacer(ok, mal) {
       <div class="contenido" id="contenidoReporteGuias" style="display:none"></div>
     </section>
     <section class="vista" id="vistaAlertaGuias">
+      <div class="modulos" id="paisAlertaGuias" style="margin-bottom:6px">
+        <button data-pais="CO" class="activo">🇨🇴 Colombia</button><button data-pais="CR">🇨🇷 Costa Rica</button>
+      </div>
       <div class="aviso" id="avisoAlertaGuias">Cargando la alerta de guías...</div>
       <div class="contenido" id="contenidoAlertaGuias" style="display:none"></div>
     </section>
@@ -523,6 +526,7 @@ document.getElementById('navPyG').addEventListener('click', function () { abrir(
 document.getElementById('navActualizaStock').addEventListener('click', function () { abrir('ActualizaStock'); });
 document.getElementById('navReporteGuias').addEventListener('click', function () { abrir('ReporteGuias'); });
 document.getElementById('navAlertaGuias').addEventListener('click', function () { abrir('AlertaGuias'); });
+[].forEach.call(document.querySelectorAll('#paisAlertaGuias button'), function (b) { b.addEventListener('click', function () { cambiarPaisAG(b.getAttribute('data-pais')); }); });
 document.getElementById('navNovOper').addEventListener('click', function () { abrir('NovOper'); });
 document.getElementById('navOficina').addEventListener('click', function () { abrir('Oficina'); });
 [].forEach.call(document.querySelectorAll('#modReporteGuias button'), function (b) { b.addEventListener('click', function () { rgMod = b.getAttribute('data-mod'); rgSel = {}; [].forEach.call(document.querySelectorAll('#modReporteGuias button'), function (x) { x.classList.toggle('activo', x === b); }); if (rg) pintarReporteGuias(); }); });
@@ -897,14 +901,24 @@ function rgGrupo(titulo, nota, lista, tipo) {
 // ---------- Alerta de guías (2026-12-28) ----------
 // Guías con 3 días o más sin cambiar de estado (lunes a sábado, sin festivos). Se copian para la asesora las que no tienen "Ya la reporté".
 // Si pasan otros 3 días y la guía sigue quieta, el servidor le quita la marca y vuelve a la lista; cada reporte queda en el historial.
-var ag = null, agTr = '', agQ = '', agOcupado = false, agCopiadas = null;
+// Colombia y Costa Rica: mismos botones de país que Gestión de novedades; cada país tiene su lista y su historial.
+var ag = null, agPais = 'CO', agTr = '', agQ = '', agOcupado = false, agCopiadas = null;
 function cargarAlertaGuias() {
-  llamar('obtenerAlertaGuias').then(function (r) { ag = r; pintarAlertaGuias(); })
-    .catch(function (e) { cargado.AlertaGuias = false; mostrarError('avisoAlertaGuias', e); });
+  var p = agPais;   // si se cambia de país antes de que responda, esa respuesta se ignora
+  llamar('obtenerAlertaGuias', p).then(function (r) { if (p === agPais) { ag = r; pintarAlertaGuias(); } })
+    .catch(function (e) { if (p !== agPais) return; cargado.AlertaGuias = false; mostrarError('avisoAlertaGuias', e); });
+}
+function cambiarPaisAG(p) {
+  if (agOcupado || (p === agPais && ag)) return;
+  agPais = p; ag = null; agTr = ''; agQ = ''; agCopiadas = null; cargado.AlertaGuias = true;
+  [].forEach.call(document.querySelectorAll('#paisAlertaGuias button'), function (b) { b.classList.toggle('activo', b.getAttribute('data-pais') === p); });
+  document.getElementById('contenidoAlertaGuias').style.display = 'none';
+  var a = document.getElementById('avisoAlertaGuias'); a.className = 'aviso'; a.textContent = 'Cargando la alerta de guías...'; a.style.display = '';
+  cargarAlertaGuias();
 }
 function agMarcar(dato) {
   if (agOcupado) return;
-  agOcupado = true; pintarAlertaGuias();
+  agOcupado = true; dato.pais = agPais; pintarAlertaGuias();
   llamar('marcarAlertaGuia', dato)
     .then(function (r) { ag = r; agOcupado = false; if (dato.accion === 'reportar') agCopiadas = null; pintarAlertaGuias(); })
     .catch(function (e) { agOcupado = false; pintarAlertaGuias(); alert('No se pudo guardar: ' + (e && e.message ? e.message : e)); });
@@ -924,8 +938,8 @@ function pintarAlertaGuias() {
   c.innerHTML = '';
   document.getElementById('avisoAlertaGuias').style.display = 'none';
   c.style.display = 'block';
-  c.appendChild(el('h1', null, 'Alerta de guías'));
-  c.appendChild(el('div', 'sub', 'Guías que llevan ' + ag.diasPlazo + ' días o más sin cambiar de estado. Cuentan de lunes a sábado, sin domingos ni festivos. Se revisan las que están en: ' + ag.estados.join(', ') + '. Cuando la guía se mueve, sale sola de aquí.'));
+  c.appendChild(el('h1', null, 'Alerta de guías · ' + (agPais === 'CR' ? 'Costa Rica' : 'Colombia')));
+  c.appendChild(el('div', 'sub', 'Guías que llevan ' + ag.diasPlazo + ' días o más sin cambiar de estado. Cuentan de lunes a sábado, sin domingos ni ' + (agPais === 'CR' ? 'feriados de Costa Rica' : 'festivos') + '. Se revisan las que están en: ' + ag.estados.join(', ') + '. Cuando la guía se mueve, sale sola de aquí.'));
   c.appendChild(el('div', 'nota', 'Corre ' + ag.programacion + ' Datos de Effi del ' + rgFecha(ag.generadoEn) + '.'));
   var corr = ag.corridas || [], ult = corr[corr.length - 1];
   if (ult && ult.estado === 'error') c.appendChild(el('div', 'alerta', 'La última corrida falló (' + rgFecha(ult.fecha) + '): ' + (ult.error || '') + '. Se muestran los datos anteriores.'));
@@ -948,7 +962,7 @@ function pintarAlertaGuias() {
     b.addEventListener('click', function () { agTr = tr; pintarAlertaGuias(); });
     f.appendChild(b);
   });
-  c.appendChild(f);
+  if (Object.keys(cu).length > 1) c.appendChild(f);   // con una sola transportadora no hace falta
   var cb = el('div', 'rg-buscar'), q = el('input');
   q.type = 'search'; q.id = 'agQ'; q.placeholder = 'Buscar por número de guía, remisión o estado…'; q.value = agQ; q.setAttribute('aria-label', 'Buscar una guía');
   cb.appendChild(q); c.appendChild(cb);
@@ -3985,6 +3999,7 @@ var A=[
  {id:'creacion-guias-cr',n:'Creación de guía CR',p:'Costa Rica',s:'log',q:'Convierte las órdenes de Costa Rica en guías',v:'CreacionGuias',w:'nube',f:'creacion-guias-cr.yml'},
  {id:'reporte-guias',n:'Reporte de guías',p:'Colombia',s:'log',q:'Arma las guías que hay que reportar a Effi',v:'ReporteGuias',w:'nube',f:'reporte-guias.yml'},
  {id:'alerta-guias',n:'Alerta de guías',p:'Colombia',s:'log',q:'Encuentra las guías que llevan días sin moverse',v:'AlertaGuias',w:'nube',f:'alerta-guias.yml'},
+ {id:'alerta-guias-cr',n:'Alerta de guías CR',p:'Costa Rica',s:'log',q:'Encuentra las guías quietas de Costa Rica',v:'AlertaGuias',w:'nube',f:'alerta-guias-cr.yml'},
  {id:'ranking-transportadoras',n:'Ranking de transportadoras',p:'Colombia',s:'log',q:'Elige la mejor transportadora por ciudad',v:'Transp',w:'nube',f:'ranking-transportadoras.yml'},
  {id:'auditor-novedades',n:'Auditor novedades',p:'Colombia',s:'log',q:'Revisa cómo se solucionan las novedades',v:'AuditorNov',w:'nube',f:'auditor-novedades.yml'},
  {id:'auditor-novedades-cr',n:'Auditor novedades CR',p:'Costa Rica',s:'log',q:'Revisa las novedades de Costa Rica',v:'AuditorNov',w:'nube',f:'auditor-novedades-cr.yml'},

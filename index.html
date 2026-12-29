@@ -910,18 +910,9 @@ function agMarcar(dato) {
     .catch(function (e) { agOcupado = false; pintarAlertaGuias(); alert('No se pudo guardar: ' + (e && e.message ? e.message : e)); });
 }
 function agDias(x) { return n(x) + (x === 1 ? ' día' : ' días'); }
+// Solo la lista, sin saludo ni transportadora: el saludo lo escribe quien la envía (pedido del usuario, 2026-12-28).
 function agMensaje(guias) {
-  var t = 'Hola, por favor ayúdanos a revisar estas guías: llevan ' + ag.diasPlazo + ' días o más sin cambiar de estado (MAKIVO).\n', por = {}, orden = [];
-  guias.forEach(function (g) { if (!por[g.tr]) { por[g.tr] = []; orden.push(g.tr); } por[g.tr].push(g); });
-  orden.sort().forEach(function (tr) {
-    t += '\n' + tr + ' (' + por[tr].length + ')\n';
-    por[tr].forEach(function (g, i) {
-      var u = g.h[g.h.length - 1];
-      t += (i + 1) + '. Guía ' + (g.guia || 'sin número') + ' · ' + (g.estado || g.global) + ' · sin moverse desde el ' + fechaLarga(g.ultimo.slice(0, 10)) + ' (' + agDias(g.dias) + ')' +
-        ' · destino ' + (g.ciudad || '—') + (u ? ' · ya reportada el ' + fechaLarga(u.d) : '') + '\n';
-    });
-  });
-  return t + '\nGracias.';
+  return guias.map(function (g, i) { return (i + 1) + '. ' + (g.guia || 'sin número') + ' · ' + (g.estado || g.global) + ' · sin moverse hace ' + agDias(g.dias); }).join('\n');
 }
 function agCoincide(g, q) {
   q = q.trim().toLowerCase();

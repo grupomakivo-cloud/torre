@@ -540,6 +540,7 @@ document.getElementById('navAddi').addEventListener('click', function () { abrir
 // Con esa misma lista Claude (en Chrome) actualiza Mercado Libre SAS, Mercado Libre Simple, Éxito SAS, Éxito Simple y Dropi (stock y precio Plataformas), sin volver a mirar Effi.
 // Lo que falla en una cuenta queda pendiente y se reintenta al día siguiente con el stock de ese día.
 var as = null, asSel = null, asCuenta = 'sas';
+var AS_EXITO = { 'exito-sas': 'Plataformas +IVA', 'exito-simple': 'Plataformas' }; // lo mismo en Éxito
 var AS_ML = { sas: 'Plataformas +IVA', simple: 'Plataformas' }; // tarifa de Effi que manda en el precio de cada cuenta de Mercado Libre
 var NOMBRE_AS = { sas: 'Mercado Libre SAS', simple: 'Mercado Libre Simple', 'exito-sas': 'Éxito SAS', 'exito-simple': 'Éxito Simple', dropi: 'Dropi' };
 function cargarActualizaStock() {
@@ -565,6 +566,7 @@ function pintarActualizaStock() {
     (/^exito/.test(asCuenta) ? 'En Éxito se está haciendo la revisión inicial: todas las referencias quedaron pendientes el 9 de diciembre y cada día se revisan hasta 120 más los cambios del día. ' : '') +
     (asCuenta === 'dropi' ? 'En Dropi se actualiza también el precio de venta con la tarifa Plataformas de Effi, solo en los artículos cuyo precio cambió. Si un precio sube a más del doble o baja a menos de la mitad, no se cambia y queda aquí para confirmarlo. ' : '') +
     (AS_ML[asCuenta] ? 'También se actualiza el precio de los artículos cuya tarifa ' + AS_ML[asCuenta] + ' cambió en Effi: se busca en el simulador de costos el menor precio terminado en 900 con el que lo que se recibe cubre esa tarifa. Si un precio sube a más del doble o baja a menos de la mitad, no se cambia y queda aquí para confirmarlo. ' : '') +
+    (AS_EXITO[asCuenta] ? 'También se actualiza el precio de los artículos cuya tarifa ' + AS_EXITO[asCuenta] + ' cambió en Effi: precio con descuento = tarifa ÷ 0,8096, y precio de venta = ese precio + 30 %, los dos redondeados hacia arriba a terminar en 900. Si un precio sube a más del doble o baja a menos de la mitad, no se cambia y queda aquí para confirmarlo. ' : '') +
     'Corre ' + String(as.programacion || 'lunes a sábado a las 9:00 a.m.') + ' en el PC (tarea MakivoActualizaStockML, Chrome con los dos perfiles abiertos).'));
   var lista = (as.corridas || []).slice();
   if (!lista.length) { c.appendChild(el('div', 'vacio', 'Todavía no hay corridas.')); return; }
@@ -611,7 +613,7 @@ function pintarActualizaStock() {
   var ta = tarjeta('Publicaciones actualizadas', 'Antes = stock que tenía la publicación en ' + (asCuenta === 'dropi' ? 'Dropi' : /^exito/.test(asCuenta) ? 'Éxito' : 'Mercado Libre') + '; ahora = stock de Effi. ✔ = se comprobó después en la plataforma.');
   var filasA = [], pesosAS = function (v) { return v == null ? '—' : '$' + n(v); };
   var conPrecio = asCuenta === 'dropi' || act.some(function (r) { return (r.publicaciones || []).some(function (p) { return p.precioAhora != null; }); });
-  act.forEach(function (r) { (r.publicaciones || []).forEach(function (p) { var f = [p.sku || r.ref, p.titulo || prod(r), n(p.antes), n(p.ahora)]; if (conPrecio) f.push(pesosAS(p.precioAntes), pesosAS(p.precioAhora)); f.push(p.verificado ? '✔' : '—'); filasA.push(f); }); });
+  act.forEach(function (r) { (r.publicaciones || []).forEach(function (p) { var f = [p.sku || r.ref, p.titulo || prod(r), n(p.antes), n(p.ahora)]; if (conPrecio) f.push(pesosAS(p.precioAntes) + (p.ventaAntes ? ' (venta ' + pesosAS(p.ventaAntes) + ')' : ''), pesosAS(p.precioAhora) + (p.ventaAhora ? ' (venta ' + pesosAS(p.ventaAhora) + ')' : '')); f.push(p.verificado ? '✔' : '—'); filasA.push(f); }); });
   ta.appendChild(conPrecio
     ? tablaSimple(['SKU', 'Publicación / producto', 'Antes', 'Ahora', 'Precio antes', 'Precio ahora', 'Comprobado'], filasA, [2, 3, 4, 5], 'Ninguna.')
     : tablaSimple(['SKU', 'Publicación / producto', 'Antes', 'Ahora', 'Comprobado'], filasA, [2, 3], 'Ninguna.'));
@@ -622,9 +624,11 @@ function pintarActualizaStock() {
     tsc.appendChild(tabla(['Referencia', 'Producto', 'Resultado'], ya.concat(nop).map(function (r) { return [r.ref, prod(r), r.estado === 'ya estaba' ? 'Ya estaba' : 'No publicado']; }), []));
     c.appendChild(tsc);
   }
-  var cambiosP = asCuenta === 'sas' ? effi.cambiosPrecioIva : asCuenta === 'dropi' || (asCuenta === 'simple' && effi.cambiosPrecioIva) ? effi.cambiosPrecio : null;
+  // cambiosPrecioIva existe desde el 2026-12-29: antes solo Dropi cambiaba precios.
+  var tarifaAS = AS_ML[asCuenta] || AS_EXITO[asCuenta];
+  var cambiosP = tarifaAS === 'Plataformas +IVA' ? effi.cambiosPrecioIva : !tarifaAS || effi.cambiosPrecioIva ? effi.cambiosPrecio : null;
   if (cambiosP) {
-    var tpr = tarjeta('Cambios de precio ' + (AS_ML[asCuenta] || 'Plataformas') + ' en Effi', AS_ML[asCuenta] ? 'Es la tarifa que debe cubrir lo que se recibe por cada venta en esta cuenta.' : 'Es el precio de venta en Dropi.');
+    var tpr = tarjeta('Cambios de precio ' + (tarifaAS || 'Plataformas') + ' en Effi', AS_EXITO[asCuenta] ? 'De esta tarifa salen el precio con descuento y el precio de venta.' : AS_ML[asCuenta] ? 'Es la tarifa que debe cubrir lo que se recibe por cada venta en esta cuenta.' : 'Es el precio de venta en Dropi.');
     tpr.appendChild(tablaSimple(['Referencia', 'Producto', 'Antes', 'Ahora'], cambiosP.map(function (e) { return [e.ref, e.nombre, e.antes == null ? 'sin precio' : '$' + n(e.antes), '$' + n(e.ahora)]; }), [2, 3], 'Ningún precio cambió.'));
     c.appendChild(tpr);
   }

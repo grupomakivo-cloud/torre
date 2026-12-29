@@ -1073,11 +1073,11 @@ function pintarPreciosFletes(d) {
   if (Date.now() - new Date(d.generadoEn.replace(' ', 'T') + ':00-05:00').getTime() > 33 * 864e5) c.appendChild(el('div', 'alerta', 'Los precios tienen más de un mes: revisa que el agente haya corrido.'));
   d.cortes.forEach(function (x) { if (x.origen === 'falta') c.appendChild(el('div', 'alerta', 'El corte de ' + pesos(x.desde) + ' a ' + pesos(x.hasta) + ' no tiene guías ni un valor puesto: falta definirlo.')); });
   var t = tarjeta('Precio por corte', 'Precios redondeados hacia arriba a la centena. Un corte sin guías conserva el valor que tenía hasta que salgan guías en ese rango.');
-  t.appendChild(pfTabla(['Valor de recaudo', 'Precio flete', 'Guías', 'Mínimo', 'Máximo'], d.cortes.map(function (x) {
+  t.appendChild(pfTabla(['Valor de recaudo', 'Precio flete', 'Guías'], d.cortes.map(function (x) {
     var p = el('div');
     p.appendChild(el('b', null, x.valor === null ? '—' : pesos(x.valor)));
     if (x.origen !== 'promedio') p.appendChild(el('div', 'nota', x.origen === 'usuario' ? 'valor puesto a mano' : x.origen === 'anterior' ? 'promedio de ' + pfMes(x.mesValor) : 'sin valor'));
-    return [pesos(x.desde) + ' a ' + pesos(x.hasta), p, n(x.guias), x.guias ? pesos(x.minimo) : '—', x.guias ? pesos(x.maximo) : '—'];
+    return [pesos(x.desde) + ' a ' + pesos(x.hasta), p, n(x.guias)];
   })));
   t.appendChild(el('div', 'nota', n(d.resumen.usadas) + ' guías usadas. Quedaron por fuera ' + n(d.resumen.domiciliariosPropios) + ' de domiciliarios propios y ' + n(d.resumen.sinRecaudo) + ' sin recaudo' + (d.resumen.sinFlete ? ', y ' + n(d.resumen.sinFlete) + ' sin valor de flete' : '') + '.'));
   c.appendChild(t);

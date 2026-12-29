@@ -37,7 +37,27 @@ window.google = { script: { get run() { return (function hacer(ok, mal) {
   main { flex:1; min-height:0; position:relative; }
   section.vista { position:absolute; inset:0; overflow:auto; display:none; }
   section.vista.activa { display:block; }
-  #vistaDashboard { overflow:hidden; }
+  #vistaDashboard.activa { overflow:hidden; display:flex; flex-direction:column; }
+  #modDashboard { width:100%; box-sizing:border-box; padding-bottom:12px; }
+  #abcOriginal, #abcMarketplace { flex:1; min-height:0; }
+  #abcMarketplace { overflow:auto; }
+  .mk-filtros { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .mk-filtros input { flex:1 1 240px; }
+  .mk-filtros select, .mk-filtros button { padding:9px 12px; font:inherit; border:1px solid var(--borde); border-radius:8px; background:var(--superficie); }
+  .mk-filtros button { font-weight:600; cursor:pointer; }
+  .mk-tabla { max-height:560px; }
+  .mk-tabla td:first-child { min-width:230px; }
+  .mk-tabla .nom { font-weight:550; }
+  .mk-tabla .nota { margin-bottom:0; }
+  .mk-c { text-align:center; min-width:92px; }
+  .mk-c input[type=checkbox] { width:18px; height:18px; accent-color:var(--azul); cursor:pointer; }
+  .mk-c input[type=checkbox]:disabled { cursor:default; }
+  .mk-poner { display:block; margin:4px auto 0; max-width:150px; border:0; background:none; font:inherit; font-size:12px; color:var(--tenue); cursor:pointer; overflow-wrap:anywhere; }
+  .mk-poner.con, .mk-leer { color:var(--texto2); background:#fff4e0; border-radius:6px; padding:3px 7px; text-align:left; font-size:12px; }
+  .mk-leer { margin:4px auto 0; max-width:150px; overflow-wrap:anywhere; }
+  .mk-nota { margin-top:5px; width:190px; text-align:left; }
+  .mk-nota textarea { width:100%; box-sizing:border-box; font:inherit; font-size:12px; padding:6px; border:1px solid var(--borde); border-radius:7px; }
+  .mk-nota .rg-acciones { margin:4px 0 0; }
   #marcoDashboard { width:100%; height:100%; border:0; display:none; }
   .aviso { padding:40px 20px; text-align:center; color:var(--texto2); }
   .aviso.error { color:var(--mal); }
@@ -269,6 +289,7 @@ window.google = { script: { get run() { return (function hacer(ok, mal) {
     <nav id="nav" style="display:none">
       <button id="navOficina" class="activo">Oficina</button>
       <button id="navDashboard">Dashboard ABC</button>
+      <button id="navMarketplace">Dashboard ABC</button>
       <button id="navMono">Radar proveedores</button>
       <button id="navRadar">Radar Effichat</button>
       <button id="navAddi">Actualizador ADDI</button>
@@ -306,8 +327,19 @@ window.google = { script: { get run() { return (function hacer(ok, mal) {
       </div>
     </section>
     <section class="vista" id="vistaDashboard">
-      <div class="aviso" id="avisoDashboard">Cargando el dashboard...</div>
-      <iframe id="marcoDashboard" title="Dashboard ABC"></iframe>
+      <div class="modulos" id="modDashboard"><button class="activo" data-mod="original">Original</button><button data-mod="marketplace">Marketplace</button></div>
+      <div id="abcOriginal">
+        <div class="aviso" id="avisoDashboard">Cargando el dashboard...</div>
+        <iframe id="marcoDashboard" title="Dashboard ABC"></iframe>
+      </div>
+      <div id="abcMarketplace" style="display:none">
+        <div class="aviso" id="avisoMktDany">Cargando Marketplace...</div>
+        <div class="contenido" id="contenidoMktDany" style="display:none"></div>
+      </div>
+    </section>
+    <section class="vista" id="vistaMarketplace">
+      <div class="aviso" id="avisoMarketplace">Cargando los productos...</div>
+      <div class="contenido" id="contenidoMarketplace" style="display:none"></div>
     </section>
     <section class="vista" id="vistaMono">
       <div class="modulos" id="provRadar" style="margin-bottom:6px"></div>
@@ -444,7 +476,7 @@ window.google = { script: { get run() { return (function hacer(ok, mal) {
   </main>
 
 <script>
-var cargado = {}, sesion = null, VISTAS = ['Oficina', 'Dashboard', 'Mono', 'Radar', 'Addi', 'Transp', 'Compras', 'BajaRot', 'Precierre', 'Cartera', 'AuditorNov', 'IngEgr', 'GestionNov', 'CreacionGuias', 'IngresosEffi', 'PublicidadWP', 'CentroControl', 'PyG', 'ActualizaStock', 'ReporteGuias', 'AlertaGuias', 'PreciosFletes', 'NovOper'];
+var cargado = {}, sesion = null, VISTAS = ['Oficina', 'Dashboard', 'Mono', 'Radar', 'Addi', 'Transp', 'Compras', 'BajaRot', 'Precierre', 'Cartera', 'AuditorNov', 'IngEgr', 'GestionNov', 'CreacionGuias', 'IngresosEffi', 'PublicidadWP', 'CentroControl', 'PyG', 'ActualizaStock', 'ReporteGuias', 'AlertaGuias', 'PreciosFletes', 'Marketplace', 'NovOper'];
 
 // Cada llamada al servidor lleva el PIN; el servidor revisa que el perfil tenga acceso a lo que pide.
 function llamar(funcion, argumento) {
@@ -511,7 +543,7 @@ function abrir(vista) {
   });
   // En celular la barra de pestañas se desliza: la pestaña abierta queda a la vista.
   var bt = document.getElementById('nav' + vista); if (bt.scrollIntoView && innerWidth <= 700) bt.scrollIntoView({ block: 'nearest', inline: 'center' });
-  if (!cargado[vista]) { cargado[vista] = true; ({ Dashboard: cargarDashboard, Mono: cargarMono, Radar: cargarRadar, Addi: cargarAddi, Transp: cargarTransp, Compras: cargarCompras, BajaRot: cargarBajaRot, Precierre: cargarPrecierre, Cartera: cargarCartera, AuditorNov: cargarAuditorNov, IngEgr: cargarIngEgr, GestionNov: cargarGestionNov, CreacionGuias: cargarCreacionGuias, IngresosEffi: cargarIngresosEffi, PublicidadWP: cargarPublicidadWP, CentroControl: cargarCentroControl, PyG: cargarPyG, ActualizaStock: cargarActualizaStock, ReporteGuias: cargarReporteGuias, AlertaGuias: cargarAlertaGuias, PreciosFletes: cargarPreciosFletes, Oficina: cargarOficina, NovOper: cargarNovOper })[vista](); }
+  if (!cargado[vista]) { cargado[vista] = true; ({ Dashboard: cargarDashboard, Mono: cargarMono, Radar: cargarRadar, Addi: cargarAddi, Transp: cargarTransp, Compras: cargarCompras, BajaRot: cargarBajaRot, Precierre: cargarPrecierre, Cartera: cargarCartera, AuditorNov: cargarAuditorNov, IngEgr: cargarIngEgr, GestionNov: cargarGestionNov, CreacionGuias: cargarCreacionGuias, IngresosEffi: cargarIngresosEffi, PublicidadWP: cargarPublicidadWP, CentroControl: cargarCentroControl, PyG: cargarPyG, ActualizaStock: cargarActualizaStock, ReporteGuias: cargarReporteGuias, AlertaGuias: cargarAlertaGuias, PreciosFletes: cargarPreciosFletes, Marketplace: cargarMarketplace, Oficina: cargarOficina, NovOper: cargarNovOper })[vista](); }
   // Los módulos del Precierre comparten el período y los filtros: el elegido se repinta al volver a la pestaña.
   else if (vista === 'Precierre' && vp.datos) PINTAR_MODULO[moduloPC]();
 }
@@ -530,6 +562,8 @@ document.getElementById('navCentroControl').addEventListener('click', function (
 document.getElementById('navPyG').addEventListener('click', function () { abrir('PyG'); });
 document.getElementById('navActualizaStock').addEventListener('click', function () { abrir('ActualizaStock'); });
 document.getElementById('navReporteGuias').addEventListener('click', function () { abrir('ReporteGuias'); });
+document.getElementById('navMarketplace').addEventListener('click', function () { abrir('Marketplace'); });
+[].forEach.call(document.querySelectorAll('#modDashboard button'), function (b) { b.addEventListener('click', function () { verModuloABC(b.getAttribute('data-mod')); }); });
 document.getElementById('navPreciosFletes').addEventListener('click', function () { abrir('PreciosFletes'); });
 document.getElementById('navAlertaGuias').addEventListener('click', function () { abrir('AlertaGuias'); });
 [].forEach.call(document.querySelectorAll('#paisAlertaGuias button'), function (b) { b.addEventListener('click', function () { cambiarPaisAG(b.getAttribute('data-pais')); }); });
@@ -1107,6 +1141,117 @@ function cargarDashboard() {
     marco.style.display = 'block';
     document.getElementById('avisoDashboard').style.display = 'none';
   }).catch(function (e) { mostrarError('avisoDashboard', e); });
+}
+
+// ---------- Marketplace, dentro del Dashboard ABC (2026-12-29) ----------
+// Mabel lo ve como su pestaña "Dashboard ABC" y es quien marca; Dany lo abre con el botón Marketplace y solo mira.
+var mk = null, mkQ = '', mkCat = '', mkOcupado = {}, mkNota = null, mkVer = { por: 100, pub: 100 };
+function mkCaja() { return document.getElementById(sesion.vistas.indexOf('Dashboard') >= 0 ? 'contenidoMktDany' : 'contenidoMarketplace'); }
+function mkAviso() { return sesion.vistas.indexOf('Dashboard') >= 0 ? 'avisoMktDany' : 'avisoMarketplace'; }
+function cargarMarketplace() {
+  llamar('obtenerMarketplace').then(function (r) { mk = r; mkOcupado = {}; pintarMarketplace(); })
+    .catch(function (e) { cargado.Marketplace = false; mostrarError(mkAviso(), e); });
+}
+function verModuloABC(m) {
+  [].forEach.call(document.querySelectorAll('#modDashboard button'), function (b) { b.classList.toggle('activo', b.getAttribute('data-mod') === m); });
+  document.getElementById('abcOriginal').style.display = m === 'original' ? '' : 'none';
+  document.getElementById('abcMarketplace').style.display = m === 'marketplace' ? '' : 'none';
+  if (m === 'marketplace') cargarMarketplace();   // siempre lo último que marcó Mabel
+}
+function mkFecha(f) { return rgFecha(new Date(new Date(f).getTime() - 5 * 36e5).toISOString().replace('T', ' ')); }
+function mkPublicada(p) { return Object.keys(p.m).length > 0; }
+function mkUltima(p) { return Object.keys(p.m).map(function (c) { return p.m[c].f; }).sort().pop() || ''; }
+function mkGuardar(dato) {
+  var id = dato.c + '|' + dato.col;
+  if (mkOcupado[id]) return;
+  mkOcupado[id] = true; mkPintarBloques();
+  llamar('marcarMarketplace', dato).then(function (r) {
+    mk.productos.forEach(function (p) { if (p.c === r.c) { p.m = r.m; p.t = r.t; } });
+    delete mkOcupado[id]; if (dato.nota !== undefined && mkNota && mkNota.c === dato.c && mkNota.col === dato.col) mkNota = null;
+    mkPintarBloques();
+  }).catch(function (e) { delete mkOcupado[id]; mkPintarBloques(); alert('No se pudo guardar: ' + (e && e.message ? e.message : e)); });
+}
+function pintarMarketplace() {
+  var c = mkCaja(); c.innerHTML = ''; c.style.display = 'block'; document.getElementById(mkAviso()).style.display = 'none';
+  c.appendChild(el('h1', null, 'Marketplace'));
+  c.appendChild(el('div', 'sub', 'Productos en el orden del Ranking de productos del Dashboard ABC. ' + (mk.edita ? 'Marca dónde ya está publicado: con el primer check el producto pasa a Publicadas. Si le quitas todos, vuelve a Por publicar.' : 'Es lo mismo que ve Mabel. Aquí solo se mira: las marcas y las notas las pone Mabel.')));
+  c.appendChild(el('div', 'nota', 'Precio: tarifa Plataformas de Effi, al ' + mkFecha(mk.generadoEn) + '. Se actualiza ' + mk.programacion));
+  if (Date.now() - new Date(mk.generadoEn).getTime() > 3 * 864e5) c.appendChild(el('div', 'alerta', 'Los precios tienen más de 3 días: revisa que el agente esté corriendo.'));
+  var k = el('div', 'kpis'); k.id = 'mkKpis'; c.appendChild(k);
+  var f = el('div', 'rg-buscar mk-filtros'), q = el('input'), s = el('select'), a = el('button', null, 'Actualizar');
+  q.type = 'search'; q.placeholder = 'Buscar por producto o SKU…'; q.value = mkQ; q.setAttribute('aria-label', 'Buscar un producto');
+  s.setAttribute('aria-label', 'Categoría');
+  var cats = {}; mk.productos.forEach(function (p) { if (p.k) cats[p.k] = 1; });
+  if (mkCat && !cats[mkCat]) mkCat = '';
+  [''].concat(Object.keys(cats).sort()).forEach(function (x) { var o = el('option', null, x || 'Todas las categorías'); o.value = x; s.appendChild(o); });
+  s.value = mkCat;
+  q.addEventListener('input', function () { mkQ = q.value; mkVer = { por: 100, pub: 100 }; mkPintarBloques(); });
+  s.addEventListener('change', function () { mkCat = s.value; mkVer = { por: 100, pub: 100 }; mkPintarBloques(); });
+  a.addEventListener('click', function () { a.disabled = true; a.textContent = 'Actualizando…'; cargarMarketplace(); });
+  f.appendChild(q); f.appendChild(s); f.appendChild(a); c.appendChild(f);
+  var b = el('div'); b.id = 'mkBloques'; c.appendChild(b);
+  mkPintarBloques();
+}
+function mkPintarBloques() {
+  var caja = document.getElementById('mkBloques'); if (!caja) return;
+  var sc = {}; [].forEach.call(caja.querySelectorAll('.tabla'), function (t) { sc[t.getAttribute('data-b')] = [t.scrollTop, t.scrollLeft]; });
+  var pub = mk.productos.filter(mkPublicada), por = mk.productos.filter(function (p) { return !mkPublicada(p); });
+  var k = document.getElementById('mkKpis'); k.innerHTML = '';
+  k.appendChild(kpi(n(por.length), 'Por publicar', 'sin ningún check')); k.appendChild(kpi(n(pub.length), 'Publicadas', 'con al menos un check'));
+  mk.columnas.forEach(function (c) { k.appendChild(kpi(n(pub.filter(function (p) { return p.m[c]; }).length), c, 'con check')); });
+  var q = mkQ.trim().toLowerCase(), ver = function (l) { return l.filter(function (p) { return (!mkCat || p.k === mkCat) && (!q || (p.n + ' ' + p.s).toLowerCase().indexOf(q) >= 0); }); };
+  // Publicadas: la última marcada arriba, para seguir marcándola sin buscarla
+  pub.sort(function (a, b) { return mkUltima(b) < mkUltima(a) ? -1 : 1; });
+  caja.innerHTML = '';
+  caja.appendChild(mkBloque('Por publicar', 'En el orden del ranking.', ver(por), 'por'));
+  caja.appendChild(mkBloque('Publicadas', 'La última marcada sale primero.', ver(pub), 'pub'));
+  [].forEach.call(caja.querySelectorAll('.tabla'), function (t) { var p = sc[t.getAttribute('data-b')]; if (p) { t.scrollTop = p[0]; t.scrollLeft = p[1]; } });
+  var i = caja.querySelector('.mk-nota textarea'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+}
+function mkBloque(titulo, nota, lista, b) {
+  var t = tarjeta(titulo + ' (' + n(lista.length) + ')', nota); t.id = 'mk-' + b;
+  if (!lista.length) { t.appendChild(el('div', 'vacio', 'Ninguno.')); return t; }
+  var caja = el('div', 'tabla mk-tabla'), tb = el('table'), th = el('thead'), fr = el('tr'), cu = el('tbody'); caja.setAttribute('data-b', b);
+  ['Producto', 'Categoría', 'Precio plataforma'].concat(mk.columnas).forEach(function (x, i) { fr.appendChild(el('th', i === 2 ? 'num' : i > 2 ? 'mk-c' : null, x)); });
+  th.appendChild(fr); tb.appendChild(th);
+  lista.slice(0, mkVer[b]).forEach(function (p) {
+    var tr = el('tr'), td = el('td'); tr.setAttribute('data-c', p.c);
+    td.appendChild(el('div', 'nom', p.n)); td.appendChild(el('div', 'nota', 'SKU ' + (p.s || 'sin SKU en Effi') + (p.fueraDelRanking ? ' · ya no está en el ranking' : '')));
+    tr.appendChild(td); tr.appendChild(el('td', null, p.k || '—')); tr.appendChild(el('td', 'num', p.p ? pesos(p.p) : '—'));
+    mk.columnas.forEach(function (c) { tr.appendChild(mkCelda(p, c)); });
+    cu.appendChild(tr);
+  });
+  tb.appendChild(cu); caja.appendChild(tb); t.appendChild(caja);
+  if (lista.length > mkVer[b]) {
+    var ac = el('div', 'rg-acciones'), mas = el('button', null, 'Ver 100 más (faltan ' + n(lista.length - mkVer[b]) + ')'); ac.style.marginTop = '10px';
+    mas.addEventListener('click', function () { mkVer[b] += 100; mkPintarBloques(); }); ac.appendChild(mas); t.appendChild(ac);
+  }
+  return t;
+}
+function mkCelda(p, c) {
+  var td = el('td', 'mk-c'), ch = el('input'), marca = p.m[c], nt = p.t[c], oc = !!mkOcupado[p.c + '|' + c];
+  ch.type = 'checkbox'; ch.checked = !!marca; ch.disabled = oc || !mk.edita; ch.setAttribute('aria-label', c + ': ' + p.n);
+  if (marca) ch.title = marca.p + ', ' + mkFecha(marca.f);
+  ch.addEventListener('change', function () { mkGuardar({ c: p.c, col: c, marcado: ch.checked }); });
+  td.appendChild(ch);
+  if (mkNota && mkNota.c === p.c && mkNota.col === c) {
+    var f = el('div', 'mk-nota'), i = el('textarea'), g = el('button', 'principal', oc ? 'Guardando…' : 'Guardar'), x = el('button', null, 'Cancelar'), ac = el('div', 'rg-acciones');
+    i.maxLength = 300; i.rows = 3; i.value = mkNota.x; i.setAttribute('aria-label', 'Nota de ' + c); g.disabled = x.disabled = oc;
+    i.addEventListener('input', function () { mkNota.x = i.value; });
+    g.addEventListener('click', function () { mkGuardar({ c: p.c, col: c, nota: i.value }); });
+    x.addEventListener('click', function () { mkNota = null; mkPintarBloques(); });
+    ac.appendChild(g); ac.appendChild(x); f.appendChild(i); f.appendChild(ac); td.appendChild(f);
+  } else if (mk.edita) {
+    var b = el('button', 'mk-poner' + (nt ? ' con' : ''), nt ? nt.x : '+ nota'); b.title = nt ? nt.p + ', ' + mkFecha(nt.f) + '. Clic para cambiarla' : 'Poner una nota en ' + c;
+    b.addEventListener('click', function () {
+      // Una nota a medio escribir no se pierde al abrir otra: se guarda
+      var a = mkNota, pa = a && mk.productos.filter(function (y) { return y.c === a.c; })[0], ant = pa && pa.t[a.col] ? pa.t[a.col].x : '';
+      mkNota = { c: p.c, col: c, x: nt ? nt.x : '' };
+      if (a && a.x.trim() !== ant) mkGuardar({ c: a.c, col: a.col, nota: a.x }); else mkPintarBloques();
+    });
+    td.appendChild(b);
+  } else if (nt) { var l = el('div', 'mk-leer', nt.x); l.title = nt.p + ', ' + mkFecha(nt.f); td.appendChild(l); }
+  return td;
 }
 
 // ---------- Radar proveedores (antes Monitor Mono Distribuciones; renombrado el 2026-11-25) ----------

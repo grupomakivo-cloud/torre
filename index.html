@@ -3110,6 +3110,7 @@ function pintarCreacionGuias() {
     k.appendChild(kpi(n((x.relaciones || []).length), 'Relaciones de despacho', n((x.relaciones || []).reduce(function (a, r) { return a + (r.documentos || 0); }, 0)) + ' documentos'));
     if (x.dexter) k.appendChild(kpi(n(x.dexter.length), 'A DEXTER (Valle)', 'Pedidos creados con PW'));
     if (x.revisarDireccion) k.appendChild(kpi(n(x.revisarDireccion.length), 'Revisar dirección', 'Menciona una transportadora'));
+    if (x.revisarFlete) k.appendChild(kpi(n(x.revisarFlete.length), 'Flete muy alto', 'Todas pasan el tope: a revisar'));
     if (x.altoValor) k.appendChild(kpi(n(x.altoValor.length), 'Más de $400.000', 'Contraentrega: contactar al cliente'));
     k.appendChild(kpi(n((x.recolecciones || []).length), 'Recolecciones', n((x.recolecciones || []).reduce(function (a, r) { return a + (r.guias || 0); }, 0)) + ' guías'));
   }
@@ -3121,6 +3122,15 @@ function pintarCreacionGuias() {
       return [a.remision, a.fecha || '—', a.menciona, a.direccion + (a.aviso ? ' (' + a.aviso + ')' : ''), a.ciudad || '—', a.cliente || '—', a.telefono || '—', dineroCG(a.porCobrar || 0)];
     }), [7]));
     c.appendChild(tv);
+  }
+  // Flete por encima del tope con todas las transportadoras (2026-12-29): sin guía, para que Dany decida
+  if (!cr && x.sinPreciosFletes) c.appendChild(el('div', 'alerta', 'No había datos de Precios fletes: las guías de esta corrida se crearon sin revisar el tope del flete.'));
+  if (!cr && (x.revisarFlete || []).length) {
+    var tf = tarjeta('Guías pendientes por revisar: el flete es muy alto con todas (' + n(x.revisarFlete.length) + ')', 'Tope: precio de Precios fletes más el 10 % del valor a recaudar. El agente anuló las guías que lo pasaban y ninguna otra transportadora sirvió. La remisión queda en PENDIENTE GUIA, no se reintenta y sale aquí hasta que le hagas la guía a mano.');
+    tf.appendChild(tabla(['Remisión', 'Fecha', 'Ciudad', 'Cliente', 'Teléfono', 'Fletes', 'Tope', 'Por cobrar'], x.revisarFlete.map(function (a) {
+      return [a.remision + (a.aviso ? ' (' + a.aviso + ')' : ''), a.fecha || '—', a.ciudad || '—', a.cliente || '—', a.telefono || '—', a.opciones.map(function (o) { return o.t + ' ' + dineroCG(o.flete); }).join(' · '), dineroCG(a.tope), dineroCG(a.porCobrar || 0)];
+    }), [6, 7]));
+    c.appendChild(tf);
   }
   // Contraentrega de más de $400.000 (2026-12-16): no se generan; contactar al cliente
   if (!cr && (x.altoValor || []).length) {

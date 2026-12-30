@@ -939,10 +939,10 @@ function rgGrupo(titulo, nota, lista, tipo) {
 }
 
 // ---------- Alerta de guías (2026-12-28) ----------
-// Guías con 3 días o más sin cambiar de estado (Colombia: lunes a sábado; Costa Rica: lunes a viernes; sin festivos). Se copian para la asesora las que no tienen "Ya la reporté".
+// Guías con 3 días o más sin cambiar de estado (Colombia: lunes a sábado; Costa Rica: lunes a viernes; sin festivos). Se descargan en Excel para la asesora las que no tienen "Ya la reporté".
 // Si pasan otros 3 días y la guía sigue quieta, el servidor le quita la marca y vuelve a la lista; cada reporte queda en el historial.
 // Colombia y Costa Rica: mismos botones de país que Gestión de novedades; cada país tiene su lista y su historial.
-var ag = null, agPais = 'CO', agTr = '', agQ = '', agOcupado = false, agCopiadas = null;
+var ag = null, agPais = 'CO', agTr = '', agQ = '', agOcupado = false, agDescargadas = null;
 function cargarAlertaGuias() {
   var p = agPais;   // si se cambia de país antes de que responda, esa respuesta se ignora
   llamar('obtenerAlertaGuias', p).then(function (r) { if (p === agPais) { ag = r; pintarAlertaGuias(); } })
@@ -950,7 +950,7 @@ function cargarAlertaGuias() {
 }
 function cambiarPaisAG(p) {
   if (agOcupado || (p === agPais && ag)) return;
-  agPais = p; ag = null; agTr = ''; agQ = ''; agCopiadas = null; cargado.AlertaGuias = true;
+  agPais = p; ag = null; agTr = ''; agQ = ''; agDescargadas = null; cargado.AlertaGuias = true;
   [].forEach.call(document.querySelectorAll('#paisAlertaGuias button'), function (b) { b.classList.toggle('activo', b.getAttribute('data-pais') === p); });
   document.getElementById('contenidoAlertaGuias').style.display = 'none';
   var a = document.getElementById('avisoAlertaGuias'); a.className = 'aviso'; a.textContent = 'Cargando la alerta de guías...'; a.style.display = '';
@@ -960,13 +960,20 @@ function agMarcar(dato) {
   if (agOcupado) return;
   agOcupado = true; dato.pais = agPais; pintarAlertaGuias();
   llamar('marcarAlertaGuia', dato)
-    .then(function (r) { ag = r; agOcupado = false; if (dato.accion === 'reportar') agCopiadas = null; pintarAlertaGuias(); })
+    .then(function (r) { ag = r; agOcupado = false; if (dato.accion === 'reportar') agDescargadas = null; pintarAlertaGuias(); })
     .catch(function (e) { agOcupado = false; pintarAlertaGuias(); alert('No se pudo guardar: ' + (e && e.message ? e.message : e)); });
 }
 function agDias(x) { return n(x) + (x === 1 ? ' día' : ' días'); }
-// Solo la lista, sin saludo ni transportadora: el saludo lo escribe quien la envía (pedido del usuario, 2026-12-28).
-function agMensaje(guias) {
-  return guias.map(function (g, i) { return (i + 1) + '. ' + (g.guia || 'sin número') + ' · ' + (g.estado || g.global) + ' · sin moverse hace ' + agDias(g.dias); }).join('\n');
+// Excel para la asesora (2026-12-29, pedido del usuario; antes se copiaba un mensaje con la misma información: número, guía, estado y días).
+// La guía va como texto para que Excel no la muestre en notación científica.
+function agExcel(guias) {
+  var nombre = ['Alerta de guías', agPais === 'CR' ? 'Costa Rica' : 'Colombia', agTr, ag.hoy].filter(Boolean).join(' ').replace(/[\\\/:*?"<>|]+/g, ' ');
+  var filas = guias.map(function (g, i) { return [i + 1, String(g.guia || 'sin número'), g.estado || g.global, g.dias]; });
+  return cargarSheetJS().then(function (X) {
+    var h = X.utils.aoa_to_sheet([['N.°', 'Guía', 'Estado', 'Días sin moverse']].concat(filas)), lb = X.utils.book_new();
+    h['!cols'] = [{ wch: 5 }, { wch: 22 }, { wch: 40 }, { wch: 17 }];
+    X.utils.book_append_sheet(lb, h, 'Guías'); X.writeFile(lb, nombre + '.xlsx');
+  });
 }
 function agCoincide(g, q) {
   q = q.trim().toLowerCase();
@@ -1019,7 +1026,7 @@ function agPintarGrupos(c, pend, rep) {
   if (busca && !pend.length && !rep.length && !resto.length) {
     c.appendChild(el('div', 'alerta', 'No está entre las guías revisadas' + (agTr ? ' de ' + agTr : '') + '. Puede que ya se haya entregado o devuelto, o que siga en "Generada".')); return;
   }
-  if (!busca || pend.length) c.appendChild(agGrupo('Por reportar', 'Copia el mensaje, envíaselo a la asesora y marca las guías como reportadas.', pend, 'pend'));
+  if (!busca || pend.length) c.appendChild(agGrupo('Por reportar', 'Descarga el Excel, envíaselo a la asesora y marca las guías como reportadas.', pend, 'pend'));
   if (!busca || rep.length) c.appendChild(agGrupo('Ya reportadas', 'Si pasan ' + ag.diasPlazo + ' días desde el reporte y la guía sigue quieta, se le quita la marca y vuelve a "Por reportar".', rep, 'rep'));
   if (resto.length) c.appendChild(agGrupo('Sin alerta', 'Todavía no cumplen ' + ag.diasPlazo + ' días sin moverse.', resto, 'resto'));
 }
@@ -1027,14 +1034,18 @@ function agGrupo(titulo, nota, lista, tipo) {
   var t = tarjeta(titulo + ' (' + n(lista.length) + ')', nota);
   if (!lista.length) { t.appendChild(el('div', 'vacio', 'Ninguna.')); return t; }
   if (tipo === 'pend') {
-    var a = el('div', 'rg-acciones'), bc = el('button', 'principal', 'Copiar para la asesora (' + n(lista.length) + ')');
+    var a = el('div', 'rg-acciones'), bc = el('button', 'principal', 'Descargar Excel (' + n(lista.length) + ')');
     bc.addEventListener('click', function () {
-      rgCopiar(agMensaje(lista), bc);
-      agCopiadas = lista.map(function (g) { return g.k; }); agBotonMarcar(bm, nt);
+      var p = agPais, claves = lista.map(function (g) { return g.k; }), texto = bc.textContent;
+      bc.disabled = true; bc.textContent = 'Descargando…';
+      agExcel(lista).then(function () {
+        if (p === agPais) { agDescargadas = claves; if (bm.isConnected) agBotonMarcar(bm, nt); else if (ag) pintarAlertaGuias(); }
+      }).catch(function (e) { alert('No se pudo descargar: ' + (e && e.message ? e.message : e)); })
+        .then(function () { bc.disabled = false; bc.textContent = texto; });
     });
-    // Solo marca las que se copiaron, aunque después se cambie el filtro o la búsqueda.
+    // Solo marca las que se descargaron, aunque después se cambie el filtro o la búsqueda.
     var bm = el('button'), nt = el('input'); nt.type = 'text'; nt.maxLength = 200; nt.placeholder = 'Nota (opcional)'; nt.setAttribute('aria-label', 'Nota del reporte');
-    bm.addEventListener('click', function () { if (agCopiadas) agMarcar({ claves: agCopiadas, accion: 'reportar', n: nt.value }); });
+    bm.addEventListener('click', function () { if (agDescargadas) agMarcar({ claves: agDescargadas, accion: 'reportar', n: nt.value }); });
     a.appendChild(bc); a.appendChild(nt); a.appendChild(bm); agBotonMarcar(bm, nt); t.appendChild(a);
   }
   var caja = el('div', 'tabla'), tb = el('table'), th = el('thead'), fr = el('tr');
@@ -1064,7 +1075,7 @@ function agGrupo(titulo, nota, lista, tipo) {
   return t;
 }
 function agBotonMarcar(b, nota) {
-  var x = agCopiadas ? agCopiadas.length : 0;
+  var x = agDescargadas ? agDescargadas.length : 0;
   b.textContent = x ? 'Ya las envié: marcar ' + (x === 1 ? 'esa guía' : 'esas ' + n(x)) : 'Ya las envié: marcar';
   b.disabled = nota.disabled = agOcupado || !x;
   b.title = x ? '' : 'Primero copia el mensaje';

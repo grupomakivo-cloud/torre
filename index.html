@@ -1146,6 +1146,12 @@ function cargarDashboard() {
 // ---------- Marketplace, dentro del Dashboard ABC (2026-12-29) ----------
 // Mabel lo ve como su pestaña "Dashboard ABC" y es quien marca; Dany lo abre con el botón Marketplace y solo mira.
 var mk = null, mkQ = '', mkCat = '', mkOcupado = {}, mkNota = null, mkVer = { por: 100, pub: 100 };
+// Categorías que le interesan a Mabel (2026-12-29, pedido del usuario), en este orden; todas las demás de Effi, y lo que no tenga, van en VARIOS.
+var MK_CATS = ['BIENESTAR', 'BELLEZA', 'TECNOLOGÍA', 'HOGAR'], MK_VARIOS = 'VARIOS';
+function mkCatDe(p) {
+  var sin = function (x) { return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase(); }, k = sin(p.k);
+  return MK_CATS.filter(function (x) { return sin(x) === k; })[0] || MK_VARIOS;
+}
 function mkCaja() { return document.getElementById(sesion.vistas.indexOf('Dashboard') >= 0 ? 'contenidoMktDany' : 'contenidoMarketplace'); }
 function mkAviso() { return sesion.vistas.indexOf('Dashboard') >= 0 ? 'avisoMktDany' : 'avisoMarketplace'; }
 function cargarMarketplace() {
@@ -1181,9 +1187,7 @@ function pintarMarketplace() {
   var f = el('div', 'rg-buscar mk-filtros'), q = el('input'), s = el('select'), a = el('button', null, 'Actualizar');
   q.type = 'search'; q.placeholder = 'Buscar por producto o SKU…'; q.value = mkQ; q.setAttribute('aria-label', 'Buscar un producto');
   s.setAttribute('aria-label', 'Categoría');
-  var cats = {}; mk.productos.forEach(function (p) { if (p.k) cats[p.k] = 1; });
-  if (mkCat && !cats[mkCat]) mkCat = '';
-  [''].concat(Object.keys(cats).sort()).forEach(function (x) { var o = el('option', null, x || 'Todas las categorías'); o.value = x; s.appendChild(o); });
+  [''].concat(MK_CATS, MK_VARIOS).forEach(function (x) { var o = el('option', null, x || 'Todas las categorías'); o.value = x; s.appendChild(o); });
   s.value = mkCat;
   q.addEventListener('input', function () { mkQ = q.value; mkVer = { por: 100, pub: 100 }; mkPintarBloques(); });
   s.addEventListener('change', function () { mkCat = s.value; mkVer = { por: 100, pub: 100 }; mkPintarBloques(); });
@@ -1199,7 +1203,7 @@ function mkPintarBloques() {
   var k = document.getElementById('mkKpis'); k.innerHTML = '';
   k.appendChild(kpi(n(por.length), 'Por publicar', 'sin ningún check')); k.appendChild(kpi(n(pub.length), 'Publicadas', 'con al menos un check'));
   mk.columnas.forEach(function (c) { k.appendChild(kpi(n(pub.filter(function (p) { return p.m[c]; }).length), c, 'con check')); });
-  var q = mkQ.trim().toLowerCase(), ver = function (l) { return l.filter(function (p) { return (!mkCat || p.k === mkCat) && (!q || (p.n + ' ' + p.s).toLowerCase().indexOf(q) >= 0); }); };
+  var q = mkQ.trim().toLowerCase(), ver = function (l) { return l.filter(function (p) { return (!mkCat || mkCatDe(p) === mkCat) && (!q || (p.n + ' ' + p.s).toLowerCase().indexOf(q) >= 0); }); };
   // Publicadas: la última marcada arriba, para seguir marcándola sin buscarla
   pub.sort(function (a, b) { return mkUltima(b) < mkUltima(a) ? -1 : 1; });
   caja.innerHTML = '';
@@ -1217,7 +1221,7 @@ function mkBloque(titulo, nota, lista, b) {
   lista.slice(0, mkVer[b]).forEach(function (p) {
     var tr = el('tr'), td = el('td'); tr.setAttribute('data-c', p.c);
     td.appendChild(el('div', 'nom', p.n)); td.appendChild(el('div', 'nota', 'SKU ' + (p.s || 'sin SKU en Effi') + (p.fueraDelRanking ? ' · ya no está en el ranking' : '')));
-    tr.appendChild(td); tr.appendChild(el('td', null, p.k || '—')); tr.appendChild(el('td', 'num', p.p ? pesos(p.p) : '—'));
+    tr.appendChild(td); tr.appendChild(el('td', null, mkCatDe(p))); tr.appendChild(el('td', 'num', p.p ? pesos(p.p) : '—'));
     mk.columnas.forEach(function (c) { tr.appendChild(mkCelda(p, c)); });
     cu.appendChild(tr);
   });

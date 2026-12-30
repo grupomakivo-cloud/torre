@@ -1161,7 +1161,7 @@ function cargarDashboard() {
 }
 
 // ---------- CRM de burbuja, strech y cinta (2026-12-29) ----------
-// Clientes que han comprado al menos una vez en todo el historial de Effi. Dany mira; Aleja y Jesús gestionan. Todos ven todo.
+// Clientes que han comprado al menos una vez en todo el historial de Effi. Gestionan Aleja, Jesús y Dany. Todos ven todo.
 var crm = null, crmV = 'hoy', crmF = '', crmC = '', crmQ = '', crmVer = 40, crmOcupado = {}, crmForm = {};
 var CRM_INACTIVO = 180, CRM_ESPERA = 7;   // días sin comprar para pasar a Inactivos; días que se espera la venta en Effi después de "Compró"
 var CRM_VISTAS = [['hoy', 'Contactar hoy'], ['semana', 'Próximos 7 días'], ['inactivos', 'Inactivos'], ['no', 'No le interesa'], ['todos', 'Todos']];
@@ -1190,7 +1190,7 @@ function crmEnlace(tel, c) {
 function pintarCRM() {
   var c = document.getElementById('contenidoCRM'); c.innerHTML = ''; c.style.display = 'block'; document.getElementById('avisoCRM').style.display = 'none';
   c.appendChild(el('h1', null, 'CRM · Burbuja, strech y cinta'));
-  c.appendChild(el('div', 'sub', 'Todos los clientes que han comprado al menos una vez, con la fecha sugerida para volver a ofrecerles. Si ha comprado varias veces se usa su propio ritmo; si compró una sola vez, lo que tardaron en volver los clientes parecidos. ' + (crm.edita ? 'Después de cada contacto guarda el resultado.' : 'Aquí solo se mira: la gestión la hacen Aleja y Jesús.')));
+  c.appendChild(el('div', 'sub', 'Todos los clientes que han comprado al menos una vez, con la fecha sugerida para volver a ofrecerles. Si ha comprado varias veces se usa su propio ritmo; si compró una sola vez, lo que tardaron en volver los clientes parecidos. ' + (crm.edita ? 'Después de cada contacto guarda el resultado.' : 'Aquí solo se mira.')));
   c.appendChild(el('div', 'nota', 'Corre ' + crm.programacion + ' Datos de Effi del ' + rgFecha(crm.generadoEn) + '. No incluye Mercado Libre, Éxito, Dropi ni otros canales de terceros.'));
   var ult = crm.corridas[0];
   if (ult && ult.estado === 'error') c.appendChild(el('div', 'alerta', 'La última corrida falló (' + rgFecha(ult.fecha) + '): ' + ult.error + '. Se muestran los datos anteriores.'));

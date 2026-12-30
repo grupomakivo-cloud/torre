@@ -512,6 +512,7 @@ function entrar(pin) {
     document.getElementById('nav').style.display = '';
     VISTAS.forEach(function (v) { document.getElementById('nav' + v).style.display = r.vistas.indexOf(v) >= 0 ? '' : 'none'; });
     abrir(r.vistas[0]);
+    if (r.vistas.indexOf('AsigChats') >= 0) avisarAsigChats();
   }).withFailureHandler(function (e) {
     guardarPin(null);
     err.textContent = e && e.message ? e.message : String(e);
@@ -1113,15 +1114,35 @@ function cargarAsigChats() {
   llamar('obtenerArchivo', 'AsigChats').then(function (r) { pintarAsigChats(JSON.parse(r.contenido)); })
     .catch(function (e) { cargado.AsigChats = false; mostrarError('avisoAsigChats', e); });
 }
+// Aviso para Dany (2026-12-30): dice de una si la corrida se hizo bien, si quedó algo pendiente, si falló o si no corrió.
+// La marca sale también en el botón de la pestaña apenas se entra a la Torre.
+function asigNoPudo(x) { return Object.keys(x.noPudo).reduce(function (s, m) { return s + x.noPudo[m]; }, 0); }
+function estadoAsigChats(d, ahora) {
+  var co = new Date((ahora || new Date()).getTime() - 5 * 3600e3), hoy = co.toISOString().slice(0, 10), hora = co.toISOString().slice(11, 16), dia = co.getUTCDay();
+  var u = (d.corridas || [])[(d.corridas || []).length - 1], toca = dia !== 0 && (d.festivos || []).indexOf(hoy) < 0, limite = dia === 6 ? '09:15' : '09:10', inicio = dia === 6 ? '08:35' : '08:30';
+  var esHoy = u && u.hora.slice(0, 10) === hoy, cuando = u ? (esHoy ? 'hoy ' + u.hora.slice(11) : fechaHora(u.hora)) : '';
+  if (!esHoy && toca && hora >= limite) return { t: 'mal', m: '❌', titulo: 'Hoy no corrió', texto: 'Debía correr a las ' + inicio.replace(/^0/, '') + ' a. m. y no dejó registro: los chats de la ausencia pueden seguir sin asignar. Revisa que el PC esté prendido, con Chrome abierto y la sesión de Effi iniciada.' };
+  if (!u) return { t: 'nada', m: '', titulo: 'Todavía no ha corrido', texto: '' };
+  if (u.estado !== 'ok') return { t: 'mal', m: '❌', titulo: 'Falló (' + cuando + ')', texto: u.mensaje + ' Los chats de esa corrida pueden seguir sin asignar: revísalos en Effi, en Chats, con el filtro "Pendiente de asignación".' };
+  var hecho = u.clientes ? 'Se le asignaron ' + n(u.iniciados) + ' clientes a Manuela' + (u.plantillas ? ' y se enviaron ' + n(u.plantillas) + ' plantillas' : '') + '.' : 'No había chats pendientes.';
+  if (asigNoPudo(u)) return { t: 'ojo', m: '⚠️', titulo: 'Se hizo, pero ' + n(asigNoPudo(u)) + (asigNoPudo(u) === 1 ? ' cliente quedó pendiente' : ' clientes quedaron pendientes') + ' (' + cuando + ')', texto: hecho + ' Abajo está el motivo.' };
+  return { t: 'bien', m: '✅', titulo: 'Se hizo bien (' + cuando + ')', texto: hecho + ' Quedó comprobado en Effi, sin errores.' + (esHoy || !toca ? '' : ' La corrida de hoy es a las ' + inicio.replace(/^0/, '') + ' a. m.') };
+}
+function marcarAsigChats(e) { document.getElementById('navAsigChats').textContent = 'Asignación de chats' + (e.m ? ' ' + e.m : ''); }
+function avisarAsigChats() {
+  llamar('obtenerArchivo', 'AsigChats').then(function (r) { marcarAsigChats(estadoAsigChats(JSON.parse(r.contenido))); })
+    .catch(function () { marcarAsigChats({ m: '⚠️' }); });
+}
 function pintarAsigChats(d) {
   var c = document.getElementById('contenidoAsigChats'), l = (d.corridas || []).slice().reverse(), u = l.filter(function (x) { return x.estado === 'ok'; })[0];
   c.innerHTML = ''; document.getElementById('avisoAsigChats').style.display = 'none'; c.style.display = 'block';
   function om(x) { return x.omitidos.abierto + x.omitidos.atendido + x.omitidos.sinMensaje + x.yaEnviadas; }
-  function np(x) { return Object.keys(x.noPudo).reduce(function (s, m) { return s + x.noPudo[m]; }, 0); }
+  var np = asigNoPudo, es = estadoAsigChats(d); marcarAsigChats(es);
   function rango(v) { return v ? fechaHora(v[0]) + ' a ' + fechaHora(v[1]) : '—'; }
   c.appendChild(el('h1', null, 'Asignación de chats'));
   c.appendChild(el('div', 'sub', 'Pasa a Manuela los chats que llegaron cuando no se estaba trabajando. Después de un domingo o festivo le pasa los que llegaron desde las 9:00 a. m. del día anterior; a los que llegaron antes, desde que ella terminó su jornada, les envía la plantilla de saludo. Corre de ' + d.programacion));
-  if (l[0] && l[0].estado !== 'ok') c.appendChild(el('div', 'alerta', 'La última corrida falló (' + fechaHora(l[0].hora) + '): ' + l[0].mensaje));
+  var av = el('div', 'tarjeta'); av.id = 'avisoEstadoAsig'; av.dataset.estado = es.t; av.style.borderLeft = '6px solid ' + ({ bien: '#1f8a4c', ojo: '#c77700', mal: 'var(--mal)' }[es.t] || 'var(--borde)');
+  av.appendChild(el('h2', null, (es.m ? es.m + ' ' : '') + es.titulo)); if (es.texto) av.appendChild(el('div', null, es.texto)); c.appendChild(av);
   if (u) {
     c.appendChild(el('h2', null, 'Última corrida correcta: ' + fechaHora(u.hora)));
     var k = el('div', 'kpis');
@@ -1137,7 +1158,7 @@ function pintarAsigChats(d) {
   }
   var t = tarjeta('Corridas');
   t.appendChild(tablaCompras(['Fecha', 'Clientes', 'Asignados', 'Plantillas', 'No hizo falta', 'No se pudo', 'Resultado'], l.map(function (x) {
-    return x.estado === 'ok' ? [fechaHora(x.hora), n(x.clientes), n(x.iniciados), n(x.plantillas), n(om(x)), n(np(x)), 'Correcta'] : [fechaHora(x.hora), '', '', '', '', '', 'Falló: ' + x.mensaje];
+    return x.estado === 'ok' ? [fechaHora(x.hora), n(x.clientes), n(x.iniciados), n(x.plantillas), n(om(x)), n(np(x)), np(x) ? '⚠️ Con pendientes' : '✅ Correcta'] : [fechaHora(x.hora), '', '', '', '', '', '❌ Falló: ' + x.mensaje];
   }), [1, 2, 3, 4, 5], 'El agente todavía no ha corrido.'));
   c.appendChild(t);
 }

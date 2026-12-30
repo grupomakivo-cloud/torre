@@ -311,6 +311,7 @@ window.google = { script: { get run() { return (function hacer(ok, mal) {
       <button id="navReporteGuias">Reporte de guías</button>
       <button id="navAlertaGuias">Alerta de guías</button>
       <button id="navPreciosFletes">Precios fletes</button>
+      <button id="navAsigChats">Asignación de chats</button>
       <button id="navNovOper">Novedades de operación</button>
     </nav>
     <div class="perfil" id="perfil" style="display:none"><span id="nombrePerfil"></span> · <a href="#" id="salir" style="color:#cfd6e4">Salir</a></div>
@@ -410,6 +411,10 @@ window.google = { script: { get run() { return (function hacer(ok, mal) {
       <div class="aviso" id="avisoAlertaGuias">Cargando la alerta de guías...</div>
       <div class="contenido" id="contenidoAlertaGuias" style="display:none"></div>
     </section>
+    <section class="vista" id="vistaAsigChats">
+      <div class="aviso" id="avisoAsigChats">Cargando la asignación de chats...</div>
+      <div class="contenido" id="contenidoAsigChats" style="display:none"></div>
+    </section>
     <section class="vista" id="vistaPreciosFletes">
       <div class="aviso" id="avisoPreciosFletes">Cargando los precios de fletes...</div>
       <div class="contenido" id="contenidoPreciosFletes" style="display:none"></div>
@@ -481,7 +486,7 @@ window.google = { script: { get run() { return (function hacer(ok, mal) {
   </main>
 
 <script>
-var cargado = {}, sesion = null, VISTAS = ['Oficina', 'Dashboard', 'Mono', 'Radar', 'Addi', 'Transp', 'Compras', 'BajaRot', 'Precierre', 'Cartera', 'CRM', 'AuditorNov', 'IngEgr', 'GestionNov', 'CreacionGuias', 'IngresosEffi', 'PublicidadWP', 'CentroControl', 'PyG', 'ActualizaStock', 'ReporteGuias', 'AlertaGuias', 'PreciosFletes', 'Marketplace', 'NovOper'];
+var cargado = {}, sesion = null, VISTAS = ['Oficina', 'Dashboard', 'Mono', 'Radar', 'Addi', 'Transp', 'Compras', 'BajaRot', 'Precierre', 'Cartera', 'CRM', 'AuditorNov', 'IngEgr', 'GestionNov', 'CreacionGuias', 'IngresosEffi', 'PublicidadWP', 'CentroControl', 'PyG', 'ActualizaStock', 'ReporteGuias', 'AlertaGuias', 'PreciosFletes', 'AsigChats', 'Marketplace', 'NovOper'];
 
 // Cada llamada al servidor lleva el PIN; el servidor revisa que el perfil tenga acceso a lo que pide.
 function llamar(funcion, argumento) {
@@ -548,7 +553,7 @@ function abrir(vista) {
   });
   // En celular la barra de pestañas se desliza: la pestaña abierta queda a la vista.
   var bt = document.getElementById('nav' + vista); if (bt.scrollIntoView && innerWidth <= 700) bt.scrollIntoView({ block: 'nearest', inline: 'center' });
-  if (!cargado[vista]) { cargado[vista] = true; ({ Dashboard: cargarDashboard, Mono: cargarMono, Radar: cargarRadar, Addi: cargarAddi, Transp: cargarTransp, Compras: cargarCompras, BajaRot: cargarBajaRot, Precierre: cargarPrecierre, Cartera: cargarCartera, CRM: cargarCRM, AuditorNov: cargarAuditorNov, IngEgr: cargarIngEgr, GestionNov: cargarGestionNov, CreacionGuias: cargarCreacionGuias, IngresosEffi: cargarIngresosEffi, PublicidadWP: cargarPublicidadWP, CentroControl: cargarCentroControl, PyG: cargarPyG, ActualizaStock: cargarActualizaStock, ReporteGuias: cargarReporteGuias, AlertaGuias: cargarAlertaGuias, PreciosFletes: cargarPreciosFletes, Marketplace: cargarMarketplace, Oficina: cargarOficina, NovOper: cargarNovOper })[vista](); }
+  if (!cargado[vista]) { cargado[vista] = true; ({ Dashboard: cargarDashboard, Mono: cargarMono, Radar: cargarRadar, Addi: cargarAddi, Transp: cargarTransp, Compras: cargarCompras, BajaRot: cargarBajaRot, Precierre: cargarPrecierre, Cartera: cargarCartera, CRM: cargarCRM, AuditorNov: cargarAuditorNov, IngEgr: cargarIngEgr, GestionNov: cargarGestionNov, CreacionGuias: cargarCreacionGuias, IngresosEffi: cargarIngresosEffi, PublicidadWP: cargarPublicidadWP, CentroControl: cargarCentroControl, PyG: cargarPyG, ActualizaStock: cargarActualizaStock, ReporteGuias: cargarReporteGuias, AlertaGuias: cargarAlertaGuias, PreciosFletes: cargarPreciosFletes, AsigChats: cargarAsigChats, Marketplace: cargarMarketplace, Oficina: cargarOficina, NovOper: cargarNovOper })[vista](); }
   // Los módulos del Precierre comparten el período y los filtros: el elegido se repinta al volver a la pestaña.
   else if (vista === 'Precierre' && vp.datos) PINTAR_MODULO[moduloPC]();
 }
@@ -570,6 +575,7 @@ document.getElementById('navActualizaStock').addEventListener('click', function 
 document.getElementById('navReporteGuias').addEventListener('click', function () { abrir('ReporteGuias'); });
 document.getElementById('navMarketplace').addEventListener('click', function () { abrir('Marketplace'); });
 [].forEach.call(document.querySelectorAll('#modDashboard button'), function (b) { b.addEventListener('click', function () { verModuloABC(b.getAttribute('data-mod')); }); });
+document.getElementById('navAsigChats').addEventListener('click', function () { abrir('AsigChats'); });
 document.getElementById('navPreciosFletes').addEventListener('click', function () { abrir('PreciosFletes'); });
 document.getElementById('navAlertaGuias').addEventListener('click', function () { abrir('AlertaGuias'); });
 [].forEach.call(document.querySelectorAll('#paisAlertaGuias button'), function (b) { b.addEventListener('click', function () { cambiarPaisAG(b.getAttribute('data-pais')); }); });
@@ -1102,6 +1108,39 @@ function agCasilla(g) {
 
 // ---------- Precios fletes (2026-12-28) ----------
 // Promedio del flete de las guías con recaudo de los últimos 3 meses, por cortes del valor de recaudo. Lo calcula el agente el último día del mes.
+// ---------- Asignación de chats (2026-12-30): chats de la ausencia que pasan a la asesora. Solo cantidades. ----------
+function cargarAsigChats() {
+  llamar('obtenerArchivo', 'AsigChats').then(function (r) { pintarAsigChats(JSON.parse(r.contenido)); })
+    .catch(function (e) { cargado.AsigChats = false; mostrarError('avisoAsigChats', e); });
+}
+function pintarAsigChats(d) {
+  var c = document.getElementById('contenidoAsigChats'), l = (d.corridas || []).slice().reverse(), u = l.filter(function (x) { return x.estado === 'ok'; })[0];
+  c.innerHTML = ''; document.getElementById('avisoAsigChats').style.display = 'none'; c.style.display = 'block';
+  function om(x) { return x.omitidos.abierto + x.omitidos.atendido + x.omitidos.sinMensaje + x.yaEnviadas; }
+  function np(x) { return Object.keys(x.noPudo).reduce(function (s, m) { return s + x.noPudo[m]; }, 0); }
+  function rango(v) { return v ? fechaHora(v[0]) + ' a ' + fechaHora(v[1]) : '—'; }
+  c.appendChild(el('h1', null, 'Asignación de chats'));
+  c.appendChild(el('div', 'sub', 'Pasa a Manuela los chats que llegaron cuando no se estaba trabajando. Después de un domingo o festivo, a los que ya pasaron de 24 horas les envía la plantilla de saludo. Corre de ' + d.programacion));
+  if (l[0] && l[0].estado !== 'ok') c.appendChild(el('div', 'alerta', 'La última corrida falló (' + fechaHora(l[0].hora) + '): ' + l[0].mensaje));
+  if (u) {
+    c.appendChild(el('h2', null, 'Última corrida correcta: ' + fechaHora(u.hora)));
+    var k = el('div', 'kpis');
+    k.appendChild(kpi(n(u.iniciados), 'Asignados a Manuela', u.iniciar ? rango(u.iniciar) : ''));
+    k.appendChild(kpi(n(u.plantillas), 'Plantillas enviadas', u.enviar ? rango(u.enviar) : 'Hoy no tocaba'));
+    k.appendChild(kpi(n(om(u)), 'No hizo falta', 'Ya tenían chat abierto, ya los atendieron, no escribieron o ya tenían la plantilla'));
+    k.appendChild(kpi(n(np(u)), 'No se pudo', n(u.clientes) + ' clientes en ' + n(u.chats) + ' chats'));
+    c.appendChild(k);
+    if (np(u)) {
+      var t0 = tarjeta('Lo que no se pudo', 'Búscalos en Effi, en Chats, con el filtro "Pendiente de asignación".');
+      t0.appendChild(tablaCompras(['Motivo', 'Clientes'], Object.keys(u.noPudo).map(function (m) { return [m, n(u.noPudo[m])]; }), [1], '')); c.appendChild(t0);
+    }
+  }
+  var t = tarjeta('Corridas');
+  t.appendChild(tablaCompras(['Fecha', 'Clientes', 'Asignados', 'Plantillas', 'No hizo falta', 'No se pudo', 'Resultado'], l.map(function (x) {
+    return x.estado === 'ok' ? [fechaHora(x.hora), n(x.clientes), n(x.iniciados), n(x.plantillas), n(om(x)), n(np(x)), 'Correcta'] : [fechaHora(x.hora), '', '', '', '', '', 'Falló: ' + x.mensaje];
+  }), [1, 2, 3, 4, 5], 'El agente todavía no ha corrido.'));
+  c.appendChild(t);
+}
 function cargarPreciosFletes() {
   llamar('obtenerArchivo', 'PreciosFletes').then(function (r) { pintarPreciosFletes(JSON.parse(r.contenido)); })
     .catch(function (e) { cargado.PreciosFletes = false; mostrarError('avisoPreciosFletes', e); });
@@ -4373,6 +4412,7 @@ var A=[
  {id:'crm',n:'CRM',p:'Colombia',s:'ven',q:'Dice a qué clientes de empaque hay que volver a contactar',v:'CRM',w:'nube',f:'crm.yml'},
  {id:'publicidad-wp',n:'Publicidad WP',p:'Colombia',s:'ven',q:'Rentabilidad de las campañas a WhatsApp',v:'PublicidadWP',w:'nube',f:'publicidad-wp.yml'},
  {id:'radar-effichat',n:'Radar Effichat',p:'Colombia',s:'ven',q:'Mide la atención por chat',v:'Radar',w:'pc',cron:'0 17 * * 2,3'},
+ {id:'asignacion-chats',n:'Asignación de chats',p:'Colombia',s:'ven',q:'Le pasa a la asesora los chats que llegaron en la ausencia',v:'AsigChats',w:'pc',cron:'30 13 * * 1-5;35 13 * * 6'},
  {id:'dashboard-abc',n:'Dashboard ABC',p:'Colombia',s:'inv',q:'Clasifica los productos A, B y C',v:'Dashboard',w:'nube',f:'dashboard-abc.yml'},
  {id:'compras',n:'Compras',p:'Colombia',s:'inv',q:'Dice qué hay que volver a pedir',v:'Compras',w:'nube',f:'compras-baja-rotacion.yml'},
  {id:'baja-rotacion',n:'Baja rotación',p:'Colombia',s:'inv',q:'Encuentra el inventario quieto',v:'BajaRot',w:'nube',f:'compras-baja-rotacion.yml',dep:['compras']},
@@ -4408,6 +4448,7 @@ function toca(a,c,k){var w=(k+4)%7,primero=habil(k)&&!habil(k-1);
  if(c.nom==='creacion-guias-temprano')return !festivo(k)&&(w===6||primero);
  if(c.nom==='creacion-guias-manana')return !festivo(k)&&!primero;
  if(c.nom==='creacion-guias-tarde')return !festivo(k);
+ if(a.id==='asignacion-chats')return !festivo(k);
  if(a.id==='radar-effichat'){var e=k-(w+6)%7;while(festivo(e)||(e+4)%7===0)e++;return k===e+1}
  return true}
 function citas(a,desde,hasta){var r=[];for(var u=Math.floor((desde+H5)/864e5);u*864e5<=hasta+H5;u++){var d=new Date(u*864e5);a.c.forEach(function(c){if(c.mes.indexOf(d.getUTCMonth()+1)<0)return;var sd=c.d&&c.d.indexOf(d.getUTCDay())>=0,sm=c.dom&&c.dom.indexOf(d.getUTCDate())>=0;if(!((!c.d&&!c.dom)||sd||sm))return;c.h.forEach(function(h){c.m.forEach(function(m){var t=u*864e5+h*36e5+m*6e4-H5;if(t>desde&&t<=hasta&&toca(a,c,Math.floor(t/864e5)))r.push(t)})})})}return r.sort(function(x,y){return x-y})}
@@ -4435,7 +4476,7 @@ function calcular(){
  })}
 function dep0(){var l=[];A.forEach(function(a){(a.dep||[]).forEach(function(d){var i=A.findIndex(function(x){return x.id===d});if(i>A.indexOf(a))l.push(a.id)})});return l}
 function recibir(r){datos=r;desfase=new Date(r.ahora).getTime()-Date.now();var por={};r.corridas.forEach(function(x){(por[x.agente]=por[x.agente]||[]).push({estado:x.estado,ini:L(x.inicio),fin:x.fin?L(x.fin):null,limite:x.limite,url:/^https:\/\/github\.com\//.test(x.url||'')?x.url:null})});
- A.forEach(function(a){a.todas=(por[a.id]||[]).sort(function(x,y){return y.ini-x.ini});a.c=a.cron?[leerCron(a.cron)]:r.agenda.filter(function(g){return g.flujo===a.f}).map(function(g){return leerCron(g.cron,g.nombre)})});
+ A.forEach(function(a){a.todas=(por[a.id]||[]).sort(function(x,y){return y.ini-x.ini});a.c=a.cron?a.cron.split(';').map(function(x){return leerCron(x)}):r.agenda.filter(function(g){return g.flujo===a.f}).map(function(g){return leerCron(g.cron,g.nombre)})});
  id('avisoOficina').style.display='none';id('contenidoOficina').style.display='flex';refrescar(true)}
 function traer(){if(ocupado)return;ocupado=true;pedido=Date.now();llamar('obtenerOficina').then(function(r){ocupado=false;sinRed=false;recibir(r)}).catch(function(e){ocupado=false;if(!datos){cargado.Oficina=false;mostrarError('avisoOficina',e)}else{sinRed=true;encabezado()}})}
 function refrescar(fuerza){if(!datos)return;ult=Date.now();calcular();var f=JSON.stringify([est,sel&&sel.id,Math.floor(ahora/6e4),A.map(function(a){return [a.e,a.espera,a.nota,a.h.length,a.h[0]&&a.h[0].ini.getTime()]})]);if(fuerza||f!==firma){firma=f;pintar()}else encabezado()}

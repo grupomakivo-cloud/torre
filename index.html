@@ -1120,7 +1120,7 @@ function pintarAsigChats(d) {
   function np(x) { return Object.keys(x.noPudo).reduce(function (s, m) { return s + x.noPudo[m]; }, 0); }
   function rango(v) { return v ? fechaHora(v[0]) + ' a ' + fechaHora(v[1]) : '—'; }
   c.appendChild(el('h1', null, 'Asignación de chats'));
-  c.appendChild(el('div', 'sub', 'Pasa a Manuela los chats que llegaron cuando no se estaba trabajando. Después de un domingo o festivo, a los que ya pasaron de 24 horas les envía la plantilla de saludo. Corre de ' + d.programacion));
+  c.appendChild(el('div', 'sub', 'Pasa a Manuela los chats que llegaron cuando no se estaba trabajando. Después de un domingo o festivo le pasa los que llegaron desde las 9:00 a. m. del día anterior; a los que llegaron antes, desde que ella terminó su jornada, les envía la plantilla de saludo. Corre de ' + d.programacion));
   if (l[0] && l[0].estado !== 'ok') c.appendChild(el('div', 'alerta', 'La última corrida falló (' + fechaHora(l[0].hora) + '): ' + l[0].mensaje));
   if (u) {
     c.appendChild(el('h2', null, 'Última corrida correcta: ' + fechaHora(u.hora)));

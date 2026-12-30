@@ -298,6 +298,7 @@ window.google = { script: { get run() { return (function hacer(ok, mal) {
       <button id="navBajaRot">Baja rotación</button>
       <button id="navPrecierre">Precierre</button>
       <button id="navCartera">Cartera</button>
+      <button id="navCRM">CRM</button>
       <button id="navAuditorNov">Auditor novedades</button>
       <button id="navIngEgr">Ingresos / Egresos</button>
       <button id="navGestionNov">Gestión de novedades</button>
@@ -365,6 +366,10 @@ window.google = { script: { get run() { return (function hacer(ok, mal) {
     <section class="vista" id="vistaBajaRot">
       <div class="aviso" id="avisoBajaRot">Cargando baja rotación...</div>
       <div class="contenido" id="contenidoBajaRot" style="display:none"></div>
+    </section>
+    <section class="vista" id="vistaCRM">
+      <div class="aviso" id="avisoCRM">Cargando los clientes...</div>
+      <div class="contenido" id="contenidoCRM" style="display:none"></div>
     </section>
     <section class="vista" id="vistaCartera">
       <div class="aviso" id="avisoCartera">Cargando cartera...</div>
@@ -476,7 +481,7 @@ window.google = { script: { get run() { return (function hacer(ok, mal) {
   </main>
 
 <script>
-var cargado = {}, sesion = null, VISTAS = ['Oficina', 'Dashboard', 'Mono', 'Radar', 'Addi', 'Transp', 'Compras', 'BajaRot', 'Precierre', 'Cartera', 'AuditorNov', 'IngEgr', 'GestionNov', 'CreacionGuias', 'IngresosEffi', 'PublicidadWP', 'CentroControl', 'PyG', 'ActualizaStock', 'ReporteGuias', 'AlertaGuias', 'PreciosFletes', 'Marketplace', 'NovOper'];
+var cargado = {}, sesion = null, VISTAS = ['Oficina', 'Dashboard', 'Mono', 'Radar', 'Addi', 'Transp', 'Compras', 'BajaRot', 'Precierre', 'Cartera', 'CRM', 'AuditorNov', 'IngEgr', 'GestionNov', 'CreacionGuias', 'IngresosEffi', 'PublicidadWP', 'CentroControl', 'PyG', 'ActualizaStock', 'ReporteGuias', 'AlertaGuias', 'PreciosFletes', 'Marketplace', 'NovOper'];
 
 // Cada llamada al servidor lleva el PIN; el servidor revisa que el perfil tenga acceso a lo que pide.
 function llamar(funcion, argumento) {
@@ -543,7 +548,7 @@ function abrir(vista) {
   });
   // En celular la barra de pestañas se desliza: la pestaña abierta queda a la vista.
   var bt = document.getElementById('nav' + vista); if (bt.scrollIntoView && innerWidth <= 700) bt.scrollIntoView({ block: 'nearest', inline: 'center' });
-  if (!cargado[vista]) { cargado[vista] = true; ({ Dashboard: cargarDashboard, Mono: cargarMono, Radar: cargarRadar, Addi: cargarAddi, Transp: cargarTransp, Compras: cargarCompras, BajaRot: cargarBajaRot, Precierre: cargarPrecierre, Cartera: cargarCartera, AuditorNov: cargarAuditorNov, IngEgr: cargarIngEgr, GestionNov: cargarGestionNov, CreacionGuias: cargarCreacionGuias, IngresosEffi: cargarIngresosEffi, PublicidadWP: cargarPublicidadWP, CentroControl: cargarCentroControl, PyG: cargarPyG, ActualizaStock: cargarActualizaStock, ReporteGuias: cargarReporteGuias, AlertaGuias: cargarAlertaGuias, PreciosFletes: cargarPreciosFletes, Marketplace: cargarMarketplace, Oficina: cargarOficina, NovOper: cargarNovOper })[vista](); }
+  if (!cargado[vista]) { cargado[vista] = true; ({ Dashboard: cargarDashboard, Mono: cargarMono, Radar: cargarRadar, Addi: cargarAddi, Transp: cargarTransp, Compras: cargarCompras, BajaRot: cargarBajaRot, Precierre: cargarPrecierre, Cartera: cargarCartera, CRM: cargarCRM, AuditorNov: cargarAuditorNov, IngEgr: cargarIngEgr, GestionNov: cargarGestionNov, CreacionGuias: cargarCreacionGuias, IngresosEffi: cargarIngresosEffi, PublicidadWP: cargarPublicidadWP, CentroControl: cargarCentroControl, PyG: cargarPyG, ActualizaStock: cargarActualizaStock, ReporteGuias: cargarReporteGuias, AlertaGuias: cargarAlertaGuias, PreciosFletes: cargarPreciosFletes, Marketplace: cargarMarketplace, Oficina: cargarOficina, NovOper: cargarNovOper })[vista](); }
   // Los módulos del Precierre comparten el período y los filtros: el elegido se repinta al volver a la pestaña.
   else if (vista === 'Precierre' && vp.datos) PINTAR_MODULO[moduloPC]();
 }
@@ -552,6 +557,7 @@ document.addEventListener('click', function (e) { var s = e.target.closest && e.
 document.getElementById('navBajaRot').addEventListener('click', function () { abrir('BajaRot'); });
 document.getElementById('navPrecierre').addEventListener('click', function () { abrir('Precierre'); });
 document.getElementById('navCartera').addEventListener('click', function () { abrir('Cartera'); });
+document.getElementById('navCRM').addEventListener('click', function () { abrir('CRM'); });
 document.getElementById('navAuditorNov').addEventListener('click', function () { abrir('AuditorNov'); });
 document.getElementById('navIngEgr').addEventListener('click', function () { abrir('IngEgr'); });
 document.getElementById('navGestionNov').addEventListener('click', function () { abrir('GestionNov'); });
@@ -1152,6 +1158,139 @@ function cargarDashboard() {
     marco.style.display = 'block';
     document.getElementById('avisoDashboard').style.display = 'none';
   }).catch(function (e) { mostrarError('avisoDashboard', e); });
+}
+
+// ---------- CRM de burbuja, strech y cinta (2026-12-29) ----------
+// Clientes que han comprado al menos una vez en todo el historial de Effi. Dany mira; Aleja y Jesús gestionan. Todos ven todo.
+var crm = null, crmV = 'hoy', crmF = '', crmC = '', crmQ = '', crmVer = 40, crmOcupado = {}, crmForm = {};
+var CRM_INACTIVO = 180, CRM_ESPERA = 7;   // días sin comprar para pasar a Inactivos; días que se espera la venta en Effi después de "Compró"
+var CRM_VISTAS = [['hoy', 'Contactar hoy'], ['semana', 'Próximos 7 días'], ['inactivos', 'Inactivos'], ['no', 'No le interesa'], ['todos', 'Todos']];
+var CRM_FAM = { burbuja: 'Burbuja', strech: 'Strech', cinta: 'Cinta' }, CRM_RES = { compro: 'Compró', volver: 'Volver a contactar', no: 'No le interesa' };
+function cargarCRM() {
+  llamar('obtenerCRM').then(function (r) { crm = r; crmOcupado = {}; pintarCRM(); })
+    .catch(function (e) { cargado.CRM = false; mostrarError('avisoCRM', e); });
+}
+function crmDia(f) { return new Date(new Date(f).getTime() - 5 * 36e5).toISOString().slice(0, 10); }
+function crmMas(d, k) { return new Date(Date.parse(d) + k * 864e5).toISOString().slice(0, 10); }
+function crmDif(a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / 864e5); }
+// En qué lista va cada cliente y cuándo contactarlo. Una gestión vale hasta la siguiente compra.
+function crmEstado(c, hoy) {
+  var u = c.g[c.g.length - 1], dg = u && crmDia(u.f), vale = u && (dg > c.ult || (dg === c.ult && u.r !== 'compro'));
+  if (vale && u.r === 'no') return { v: 'no', d: '', g: u };
+  var d = vale ? (u.r === 'volver' ? u.d : crmMas(dg, CRM_ESPERA)) : c.prox;
+  if (d > hoy) return { v: d <= crmMas(hoy, 7) ? 'semana' : 'despues', d: d, g: vale ? u : null };
+  var sin = crmDif(c.ult, hoy);
+  if (!vale && sin > Math.max(CRM_INACTIVO, c.ritmo.d + 30)) return { v: 'inactivos', d: d, g: null };
+  return { v: 'hoy', d: d, g: vale ? u : null };
+}
+function crmEnlace(tel, c) {
+  var items = c.ultima.items.slice(0, 2).map(function (x) { return x.d; }).join(' y ');
+  return 'https://wa.me/57' + tel + '?text=' + encodeURIComponent('Hola, ¿cómo estás? Te saluda ' + crm.perfil + ' de Makivo. La última vez nos compraste ' + items + '. ¿Cómo vas de existencias? ¿Te ayudo con un nuevo pedido?');
+}
+function pintarCRM() {
+  var c = document.getElementById('contenidoCRM'); c.innerHTML = ''; c.style.display = 'block'; document.getElementById('avisoCRM').style.display = 'none';
+  c.appendChild(el('h1', null, 'CRM · Burbuja, strech y cinta'));
+  c.appendChild(el('div', 'sub', 'Todos los clientes que han comprado al menos una vez, con la fecha sugerida para volver a ofrecerles. Si ha comprado varias veces se usa su propio ritmo; si compró una sola vez, lo que tardaron en volver los clientes parecidos. ' + (crm.edita ? 'Después de cada contacto guarda el resultado.' : 'Aquí solo se mira: la gestión la hacen Aleja y Jesús.')));
+  c.appendChild(el('div', 'nota', 'Corre ' + crm.programacion + ' Datos de Effi del ' + rgFecha(crm.generadoEn) + '. No incluye Mercado Libre, Éxito, Dropi ni otros canales de terceros.'));
+  var ult = crm.corridas[0];
+  if (ult && ult.estado === 'error') c.appendChild(el('div', 'alerta', 'La última corrida falló (' + rgFecha(ult.fecha) + '): ' + ult.error + '. Se muestran los datos anteriores.'));
+  if (Date.now() - new Date(crm.generadoEn.replace(' ', 'T') + ':00-05:00').getTime() > 4 * 864e5) c.appendChild(el('div', 'alerta', 'Los datos tienen más de 4 días: revisa que el agente esté corriendo.'));
+  var k = el('div', 'kpis'); k.id = 'crmKpis'; c.appendChild(k);
+  var m = el('div', 'modulos'); m.id = 'crmVistas'; m.style.cssText = 'margin:0 0 12px;padding:0;flex-wrap:wrap'; c.appendChild(m);
+  var f = el('div', 'cartera-filtros'), q = el('input'), s = el('select'), z = el('select');
+  q.type = 'search'; q.id = 'crmQ'; q.placeholder = 'Buscar por nombre, teléfono, cédula o NIT, ciudad o documento'; q.value = crmQ; q.setAttribute('aria-label', 'Buscar un cliente');
+  [['', 'Todos los productos']].concat(Object.keys(CRM_FAM).map(function (x) { return [x, CRM_FAM[x]]; })).forEach(function (x) { var o = el('option', null, x[1]); o.value = x[0]; s.appendChild(o); });
+  [['', 'Una o varias compras'], ['varias', 'Varias compras'], ['una', 'Una sola compra']].forEach(function (x) { var o = el('option', null, x[1]); o.value = x[0]; z.appendChild(o); });
+  s.value = crmF; z.value = crmC; s.setAttribute('aria-label', 'Producto'); z.setAttribute('aria-label', 'Número de compras');
+  q.addEventListener('input', function () { crmQ = q.value; crmVer = 40; crmLista(); });
+  s.addEventListener('change', function () { crmF = s.value; crmVer = 40; crmLista(); });
+  z.addEventListener('change', function () { crmC = z.value; crmVer = 40; crmLista(); });
+  f.appendChild(q); f.appendChild(s); f.appendChild(z); c.appendChild(f);
+  var l = el('div'); l.id = 'crmLista'; c.appendChild(l);
+  crmLista();
+}
+function crmLista() {
+  var caja = document.getElementById('crmLista'); if (!caja) return;
+  var hoy = crm.hoy, cu = { hoy: 0, semana: 0, inactivos: 0, no: 0, todos: 0 }, volvieron = 0, sem = 0, desde = crmMas(hoy, -30);
+  var norm = function (x) { return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }, q = norm(crmQ.trim()), qn = q.replace(/[\s.\-]/g, '');
+  var pasa = function (c) {
+    if (crmF && c.fams.indexOf(crmF) === -1) return false;
+    if (crmC && (crmC === 'varias') !== (c.compras > 1)) return false;
+    if (!q) return true;
+    var t = norm([c.ciudad].concat(c.contactos.map(function (x) { return [x.n, x.doc, x.tel].concat(x.de.map(function (d) { return d.num; })).join(' '); })).join(' '));
+    return t.indexOf(q) >= 0 || (/^\d{5,}$/.test(qn) && t.replace(/[\s.\-]/g, '').indexOf(qn) >= 0);
+  };
+  var lista = [];
+  crm.clientes.forEach(function (c) {
+    var e = c.e = crmEstado(c, hoy);
+    c.g.forEach(function (g) { if (crmDia(g.f) > crmMas(hoy, -7)) sem++; });
+    if (c.ult >= desde && c.g.some(function (g) { var x = crmDif(crmDia(g.f), c.ult); return x >= 0 && x <= 15; })) volvieron++;
+    if (!pasa(c)) return;
+    cu.todos++; if (cu[e.v] !== undefined) cu[e.v]++;
+    if (crmV === 'todos' || e.v === crmV) lista.push(c);
+  });
+  // Los que más han comprado primero; en Próximos 7 días, por fecha
+  lista.sort(function (a, b) { return crmV === 'semana' && a.e.d !== b.e.d ? (a.e.d < b.e.d ? -1 : 1) : b.total - a.total; });
+  var k = document.getElementById('crmKpis'); k.innerHTML = '';
+  k.appendChild(kpi(n(crm.clientes.length), 'Clientes', n(crm.resumen.repiten) + ' han comprado varias veces'));
+  k.appendChild(kpi(n(cu.hoy), 'Contactar hoy', 'ya les toca comprar')); k.appendChild(kpi(n(sem), 'Gestiones', 'últimos 7 días'));
+  k.appendChild(kpi(n(volvieron), 'Volvieron a comprar', 'hasta 15 días después de una gestión, en el último mes'));
+  var m = document.getElementById('crmVistas'); m.innerHTML = '';
+  CRM_VISTAS.forEach(function (x) { var b = el('button', x[0] === crmV ? 'activo' : null, x[1] + ' (' + n(cu[x[0]]) + ')'); b.setAttribute('data-v', x[0]); b.addEventListener('click', function () { crmV = x[0]; crmVer = 40; crmLista(); }); m.appendChild(b); });
+  caja.innerHTML = '';
+  if (crmV === 'inactivos') caja.appendChild(el('div', 'nota', 'Llevan más de ' + CRM_INACTIVO + ' días sin comprar. Se pueden llamar y gestionar igual que los demás.'));
+  if (!lista.length) { caja.appendChild(el('div', 'vacio', 'Ninguno.')); return; }
+  var g = el('div', 'cartera-lista'); lista.slice(0, crmVer).forEach(function (c) { g.appendChild(crmTarjeta(c, hoy)); }); caja.appendChild(g);
+  if (lista.length > crmVer) { var a = el('div', 'rg-acciones'), b = el('button', null, 'Ver 40 más (faltan ' + n(lista.length - crmVer) + ')'); a.style.marginTop = '10px'; b.addEventListener('click', function () { crmVer += 40; crmLista(); }); a.appendChild(b); caja.appendChild(a); }
+}
+function crmTarjeta(c, hoy) {
+  var t = el('div', 'tarjeta cartera-doc'), e = c.e, top = el('div', 'cartera-fila'), sp = el('span'), atraso = e.d ? crmDif(e.d, hoy) : 0;
+  t.setAttribute('data-k', c.k); t.style.borderLeft = '4px solid ' + ({ hoy: '#c2410c', semana: '#b58900', inactivos: '#8a8a8a', no: '#8a8a8a' }[e.v] || '#2e7d32');
+  top.appendChild(el('b', 'cartera-nombre', c.n || 'Sin nombre')); sp.style.flex = '1'; top.appendChild(sp);
+  var tot = el('b', null, pesos(c.total)); tot.title = 'Total comprado en estos productos'; top.appendChild(tot); t.appendChild(top);
+  t.appendChild(el('div', 'nota cartera-num', [c.compras === 1 ? '1 compra' : n(c.compras) + ' compras', c.ciudad, c.fams.map(function (x) { return CRM_FAM[x]; }).join(', ')].filter(Boolean).join(' · ')));
+  var aviso = e.v === 'no' ? 'No le interesa' : e.v === 'inactivos' ? 'Inactivo: ' + agDias(crmDif(c.ult, hoy)) + ' sin comprar'
+    : e.v === 'hoy' ? (atraso ? 'Contactar: le tocaba hace ' + agDias(atraso) : 'Contactar hoy') : 'Contactar el ' + fechaLarga(e.d) + ' (en ' + agDias(-atraso) + ')';
+  if (e.g && e.g.r === 'compro') aviso = e.v === 'hoy' ? 'Dijo que compró y la venta no aparece en Effi: confirmar' : 'Dijo que compró: se espera la venta en Effi';
+  var av = el('div', 'crm-aviso', aviso); av.style.cssText = 'font-size:13px;font-weight:650;margin:2px 0 6px'; t.appendChild(av);
+  var linea = function (a, b) { var x = el('div', 'cartera-dato'); x.appendChild(el('span', null, a + ': ')); x.appendChild(el('b', null, b)); t.appendChild(x); };
+  linea('Última compra', fechaLarga(c.ult) + ' (hace ' + agDias(crmDif(c.ult, hoy)) + ') · ' + pesos(c.ultima.total));
+  linea('Llevó', c.ultima.items.map(function (x) { return n(x.u) + ' × ' + x.d; }).join('; '));
+  linea(c.ritmo.propio ? 'Compra cada' : 'Clientes parecidos vuelven a los', agDias(c.ritmo.d) + (c.ritmo.propio ? '' : ' (' + c.ritmo.como + ')'));
+  var h = el('div', 'cartera-gestion crm-contactos');
+  c.contactos.forEach(function (x) {
+    var f = el('div'); f.style.margin = '3px 0';
+    f.appendChild(el('b', null, x.n)); f.appendChild(document.createTextNode(' · ' + (x.tel || 'sin teléfono') + ' '));
+    x.cel.forEach(function (y) { var a = el('a', null, x.cel.length > 1 ? 'WhatsApp ' + y : 'WhatsApp'); a.href = crmEnlace(y, c); a.target = '_blank'; a.rel = 'noopener'; a.style.cssText = 'font-weight:600;color:var(--azul)'; f.appendChild(a); f.appendChild(document.createTextNode(' ')); });
+    f.appendChild(el('div', 'nota', (x.viejo ? 'Contacto anterior · ' : '') + x.de.map(function (d) { return (d.t === 'F' ? 'Factura ' : 'Remisión ') + d.num; }).join(' · ') + (x.doc ? ' · CC/NIT ' + x.doc : '')));
+    h.appendChild(f);
+  });
+  t.appendChild(h);
+  if (c.g.length) {
+    var txt = function (g) { return CRM_RES[g.r] + (g.d ? ' el ' + fechaLarga(g.d) : '') + (g.t ? ': ' + g.t : ''); }, u = c.g[c.g.length - 1], ul = el('div', 'cartera-dato');
+    ul.appendChild(el('b', null, 'Última gestión · ' + u.p + ' · ' + fechaLarga(crmDia(u.f)) + ' · ')); ul.appendChild(document.createTextNode(txt(u))); t.appendChild(ul);
+    if (c.g.length > 1) { var det = el('details'), sm = el('summary', 'nota', 'Ver las ' + c.g.length + ' gestiones'); sm.style.cursor = 'pointer'; det.appendChild(sm); c.g.slice().reverse().forEach(function (g) { det.appendChild(el('div', 'item', fechaLarga(crmDia(g.f)) + ' · ' + g.p + ' · ' + txt(g))); }); t.appendChild(det); }
+  }
+  if (crm.edita) t.appendChild(crmFormulario(c, hoy));
+  return t;
+}
+function crmFormulario(c, hoy) {
+  var b = crmForm[c.k] || (crmForm[c.k] = { r: '', d: '', t: '' }), oc = !!crmOcupado[c.k], f = el('div'), fila = el('div', 'cartera-fila'), s = el('select'), d = el('input'), ta = el('textarea', 'cartera-texto'), g = el('button', 'cartera-guardar', oc ? 'Guardando…' : 'Guardar gestión');
+  [['', '¿Qué pasó?'], ['volver', 'Volver a contactar el…'], ['compro', 'Compró'], ['no', 'No le interesa']].forEach(function (x) { var o = el('option', null, x[1]); o.value = x[0]; s.appendChild(o); });
+  s.value = b.r; s.setAttribute('aria-label', 'Resultado del contacto');
+  d.type = 'date'; d.min = crmMas(hoy, 1); d.max = crmMas(hoy, 365); d.value = b.d; d.setAttribute('aria-label', 'Fecha para volver a contactarlo'); d.style.display = b.r === 'volver' ? '' : 'none';
+  ta.rows = 2; ta.maxLength = 400; ta.placeholder = 'Nota (opcional)'; ta.value = b.t; s.disabled = d.disabled = ta.disabled = g.disabled = oc;
+  s.addEventListener('change', function () { b.r = s.value; d.style.display = b.r === 'volver' ? '' : 'none'; });
+  d.addEventListener('change', function () { b.d = d.value; }); ta.addEventListener('input', function () { b.t = ta.value; });
+  g.addEventListener('click', function () {
+    if (!b.r) { alert('Elige qué pasó con el cliente.'); return; }
+    if (b.r === 'volver' && !b.d) { alert('Pon la fecha para volver a contactarlo.'); return; }
+    crmOcupado[c.k] = true; crmLista();
+    llamar('gestionarCRM', { k: c.k, r: b.r, d: b.r === 'volver' ? b.d : '', t: b.t }).then(function (r) { delete crmOcupado[c.k]; delete crmForm[c.k]; crm.clientes.forEach(function (x) { if (x.k === r.k) x.g = r.g; }); crmLista(); })
+      .catch(function (e) { delete crmOcupado[c.k]; crmLista(); alert('No se pudo guardar: ' + (e && e.message ? e.message : e)); });
+  });
+  fila.style.marginTop = '8px'; fila.appendChild(s); fila.appendChild(d); f.appendChild(fila); f.appendChild(ta); f.appendChild(g);
+  return f;
 }
 
 // ---------- Marketplace, dentro del Dashboard ABC (2026-12-29) ----------
@@ -4231,6 +4370,7 @@ var A=[
  {id:'predictivo-cr',n:'Predictivo CR',p:'Costa Rica',s:'ven',q:'Proyecta la utilidad de Costa Rica',v:'CentroControl',w:'nube',f:'cierre-tarde.yml',dep:['predictivo']},
  {id:'gerente',n:'Gerente',p:'Colombia y Costa Rica',s:'ven',q:'Sigue la meta del mes y tus misiones',v:'CentroControl',w:'nube',f:'cierre-tarde.yml',dep:['predictivo-cr']},
  {id:'consejo',n:'Reunión del gerente',p:'Colombia y Costa Rica',s:'ven',q:'Pone las misiones y la meta los domingos',v:'CentroControl',w:'nube',f:'reunion.yml'},
+ {id:'crm',n:'CRM',p:'Colombia',s:'ven',q:'Dice a qué clientes de empaque hay que volver a contactar',v:'CRM',w:'nube',f:'crm.yml'},
  {id:'publicidad-wp',n:'Publicidad WP',p:'Colombia',s:'ven',q:'Rentabilidad de las campañas a WhatsApp',v:'PublicidadWP',w:'nube',f:'publicidad-wp.yml'},
  {id:'radar-effichat',n:'Radar Effichat',p:'Colombia',s:'ven',q:'Mide la atención por chat',v:'Radar',w:'pc',cron:'0 17 * * 2,3'},
  {id:'dashboard-abc',n:'Dashboard ABC',p:'Colombia',s:'inv',q:'Clasifica los productos A, B y C',v:'Dashboard',w:'nube',f:'dashboard-abc.yml'},

@@ -2625,6 +2625,7 @@ function pintarCartera() {
     k.appendChild(kpi(n(sinG.length), 'Por gestionar esta semana', sinG.length ? pesosC(saldo(sinG)) : 'todo al día ✅'));
   }
   c.appendChild(k);
+  if (admin && d.enAlerta && d.enAlerta.docs) c.appendChild(el('div', 'nota', 'No salen aquí ' + n(d.enAlerta.docs) + ' por ' + pesosC(d.enAlerta.saldo) + ': su guía está en Alerta de guías.'));
   if (admin) {
     var av = tarjeta('Avance de la semana', 'Por persona: cuántos documentos tiene y cuántos ya tienen la gestión de este corte.');
     av.appendChild(tablaSimple(['Persona', 'Documentos', 'Saldo', 'Con gestión', 'Sin gestión'], d.asignables.map(function (p) {

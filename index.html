@@ -3648,7 +3648,7 @@ function pintarResultadoPG(c, M) {
   c.appendChild(tv);
   // 2. Costos operacionales.
   var t1 = tarjeta('Costos operacionales', 'Comprobantes de egreso vigentes del mes (gastos operacionales de ventas). Facebook Ads = lo pagado (recargas). Las garantías van a gastos no operacionales.');
-  var f1 = PG_VENTAS.map(function (x) { return [x[1] + (x[0] === 'insumos' && aj ? ' (incluye ' + pesos(aj) + ' de ajustes)' : ''), pesos(G.ventas.conceptos[x[0]] + (x[0] === 'insumos' ? aj : 0))]; });
+  var f1 = PG_VENTAS.map(function (x) { return [x[1] + (x[0] === 'insumos' && aj ? ' (incluye ' + pesos(aj) + ' a mano)' : ''), pesos(G.ventas.conceptos[x[0]] + (x[0] === 'insumos' ? aj : 0))]; });
   // Domicilios Meiko y Fletes Effi en dos valores (pedido del usuario, 2026-12-31). Solo lo pagado es gasto: lo facturado ya está en las ventas.
   var enDos = function (nombre, corto, clave, cobrado) {
     var i = f1.map(function (f) { return f[0]; }).indexOf(nombre), v = ((M.cobrados || {})[cobrado] || {}).total;
@@ -3656,6 +3656,12 @@ function pintarResultadoPG(c, M) {
   };
   enDos('Domicilios Meiko', 'Domicilios', 'domicilios', 'domicilios');
   enDos('Fletes Effi', 'Fletes', 'fletesEffi', 'fletes');
+  // Insumos: egresos + ajustes de inventario por el valor de la nota (el agente ya los suma; 2026-12-31).
+  var IN = M.insumos;
+  if (IN) {
+    var iI = f1.map(function (f) { return /^Insumos/.test(f[0] || ''); }).indexOf(true);
+    f1.splice(iI + 1, 0, { sub: true, c: ['Insumos por egresos', pesos(IN.egresos)] }, { sub: true, c: ['Insumos por ajustes de inventario (valor de la nota)', pesos(IN.ajustes)] });
+  }
   f1.push(['Gastos OPV', pesos(G.ventas.resto)]);
   f1.push({ total: true, c: ['Total costos operacionales (' + pctPG(tCostos, V.total.utilidad) + ' de la utilidad)', pesos(tCostos)] });
   f1.push({ total: true, c: ['Subtotal (utilidad − costos operacionales)', pesos(sub1)] });
@@ -3665,6 +3671,12 @@ function pintarResultadoPG(c, M) {
   if (TF) {
     var baseF = V.centros.filter(function (x) { return TF.grupos.indexOf(x.grupo) >= 0; }).reduce(function (a, x) { return a + x.neto; }, 0), tope = Math.round(baseF * TF.pct / 100), fb = G.ventas.conceptos.facebook || 0;
     t1.appendChild(el('div', fb > tope ? 'alerta' : 'nota', 'Tope de Facebook Ads: ' + TF.pct + ' % de las ventas de ' + cfgG.filter(function (g) { return TF.grupos.indexOf(g.id) >= 0; }).map(function (g) { return g.nombre; }).join(' + ') + ' = ' + pesos(tope) + '. Gastado: ' + pesos(fb) + ' (' + pctPG(fb, baseF) + ')' + (fb > tope ? ', por encima del tope.' : ', dentro del tope.')));
+  }
+  if (IN && IN.lista.length) {
+    var dI = el('details'); dI.style.marginTop = '8px';
+    dI.appendChild(el('summary', null, 'Ver los ajustes de insumos (' + IN.lista.length + ')'));
+    dI.appendChild(tablaSimple(['Ajuste', 'Fecha', 'Nota', 'Valor'], IN.lista.map(function (x) { return [x.ajuste, fechaLarga(x.fecha), x.nota, x.valor == null ? 'sin valor en la nota' : pesos(x.valor)]; }), [3], 'Nada.'));
+    t1.appendChild(dI);
   }
   t1.appendChild(detallePG('Ver los gastos OPV', G.ventas.detalleResto || []));
   c.appendChild(t1);
@@ -3680,7 +3692,7 @@ function pintarResultadoPG(c, M) {
   t2.appendChild(detallePG('Ver los gastos OPA', G.admin.detalleResto || []));
   c.appendChild(t2);
   // 4. Gastos no operacionales.
-  var t3 = tarjeta('Gastos no operacionales', 'Salida de mercancía sale de los ajustes de inventario (la API de Effi no los trae): se escribe a mano abajo.');
+  var t3 = tarjeta('Gastos no operacionales', 'Salida de mercancía sale de los ajustes de inventario y se escribe a mano abajo.');
   var cN = G.noOperacionales.conceptos;
   var f3 = [['Garantías', pesos(cN.garantias || 0)], ['Impuestos', pesos(cN.impuestos || 0)], ['Salida de mercancía (a mano)', pesos(salida)],
     ['Activos' + (actX ? ' (incluye ' + pesos(actX) + ' a mano)' : ''), pesos((cN.activos || 0) + actX)], ['Otros', pesos(G.noOperacionales.resto)]];
@@ -3699,8 +3711,8 @@ function pintarResultadoPG(c, M) {
     ['− Gastos no operacionales', pesos(-tNoOp)], { total: true, c: ['Utilidad líquida (' + pctPG(liquida, V.total.neto) + ')', pesos(liquida)] }], [1]));
   c.appendChild(tr);
   // Valores a mano del mes.
-  var tm = tarjeta('Valores a mano del mes', 'Lo que la API de Effi no trae. Se guarda por mes y se suma donde corresponde.');
-  var campos = [['insumosAjustes', 'Insumos de ajustes de inventario (se suma a Insumos)'], ['salidaMercancia', 'Salida de mercancía (ajustes de inventario)'], ['activosExtra', 'Activos comprados fuera de los egresos'], ['mercadoFlex', 'Domicilios pagos por Mercado Flex (ML Simple + ML SAS; informativo)']];
+  var tm = tarjeta('Valores a mano del mes', 'Lo que el agente no suma solo. Se guarda por mes y se suma donde corresponde.');
+  var campos = [['insumosAjustes', 'Otros insumos (se suman a Insumos; los ajustes con INSUMOS en la nota ya entran solos)'], ['salidaMercancia', 'Salida de mercancía (ajustes de inventario)'], ['activosExtra', 'Activos comprados fuera de los egresos'], ['mercadoFlex', 'Domicilios pagos por Mercado Flex (ML Simple + ML SAS; informativo)']];
   var inps = {};
   campos.forEach(function (x) {
     var fa = el('div', 'cartera-filtros'); fa.style.marginTop = '6px';

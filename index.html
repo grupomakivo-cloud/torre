@@ -3649,14 +3649,18 @@ function pintarResultadoPG(c, M) {
   // 2. Costos operacionales.
   var t1 = tarjeta('Costos operacionales', 'Comprobantes de egreso vigentes del mes (gastos operacionales de ventas). Facebook Ads = lo pagado (recargas). Las garantías van a gastos no operacionales.');
   var f1 = PG_VENTAS.map(function (x) { return [x[1] + (x[0] === 'insumos' && aj ? ' (incluye ' + pesos(aj) + ' de ajustes)' : ''), pesos(G.ventas.conceptos[x[0]] + (x[0] === 'insumos' ? aj : 0))]; });
-  // Domicilios Meiko en dos valores (pedido del usuario, 2026-12-31). Solo lo pagado es gasto: lo facturado ya está en las ventas.
-  var domF = ((M.cobrados || {}).domicilios || {}).total;
-  f1.splice(0, 1, ['Domicilios Meiko', ''], { sub: true, c: ['Domicilios pagados', pesos(G.ventas.conceptos.domicilios)] }, { sub: true, c: ['Domicilios facturados Effi (informativo, no se suma)', domF == null ? '—' : pesos(domF)] });
+  // Domicilios Meiko y Fletes Effi en dos valores (pedido del usuario, 2026-12-31). Solo lo pagado es gasto: lo facturado ya está en las ventas.
+  var enDos = function (nombre, corto, clave, cobrado) {
+    var i = f1.map(function (f) { return f[0]; }).indexOf(nombre), v = ((M.cobrados || {})[cobrado] || {}).total;
+    f1.splice(i, 1, [nombre, ''], { sub: true, c: [corto + ' pagados', pesos(G.ventas.conceptos[clave])] }, { sub: true, c: [corto + ' facturados Effi (informativo, no se suma)', v == null ? '—' : pesos(v)] });
+  };
+  enDos('Domicilios Meiko', 'Domicilios', 'domicilios', 'domicilios');
+  enDos('Fletes Effi', 'Fletes', 'fletesEffi', 'fletes');
   f1.push(['Gastos OPV', pesos(G.ventas.resto)]);
   f1.push({ total: true, c: ['Total costos operacionales (' + pctPG(tCostos, V.total.utilidad) + ' de la utilidad)', pesos(tCostos)] });
   f1.push({ total: true, c: ['Subtotal (utilidad − costos operacionales)', pesos(sub1)] });
   t1.appendChild(tablaPG(['Concepto', 'Valor'], f1, [1]));
-  t1.appendChild(el('div', 'nota', 'Domicilios pagados = comprobantes de egreso. Domicilios facturados Effi = líneas DOMICILIO de las remisiones y facturas del mes, sin las devueltas completas; ya están dentro de las ventas.'));
+  t1.appendChild(el('div', 'nota', 'Pagados = comprobantes de egreso. Facturados Effi = líneas DOMICILIO y FLETE de las remisiones y facturas del mes, sin las devueltas completas; ya están dentro de las ventas.'));
   var TF = cfg.topeFacebook;
   if (TF) {
     var baseF = V.centros.filter(function (x) { return TF.grupos.indexOf(x.grupo) >= 0; }).reduce(function (a, x) { return a + x.neto; }, 0), tope = Math.round(baseF * TF.pct / 100), fb = G.ventas.conceptos.facebook || 0;
